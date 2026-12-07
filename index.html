@@ -1528,11 +1528,22 @@ async function pAdmin() {
     ${j.banda ? `<label>Dar (o quitar con signo −)</label><div style="display:flex;gap:8px"><input class="ad" type="number" placeholder="Dinero"><input class="aa" type="number" placeholder="Acciones"></div><button class="b3x" data-a="dar">Aplicar</button><button class="b3x" data-a="banda">Reiniciar su banda</button>` : ''}
     ${j.admin ? '' : '<button class="b3x rojo" data-a="borrar">Borrar usuario</button>'}
   </div></div>`).join('')}</section>
+  <section><h2>Copia de seguridad</h2><p class="nota" style="margin:0 0 8px">Descarga un archivo con todos los datos del juego (bandas, contratos, marchas, resultados, usuarios…). Guárdalo en un sitio seguro, por ejemplo una vez por semana. No incluye la clave del correo.</p><button class="b3x" id="cpd">Descargar copia de seguridad</button></section>
   <section><h2>Probar pantallas</h2><p class="nota" style="margin:0 0 8px">Crónica de ejemplo, no cambia nada en el juego.</p><button class="b3x" id="pr1">Ver crónica con refugio</button><button class="b3x" id="pr2" style="margin-top:8px">Ver resumen de contratos</button></section>
   <section><h2>Reiniciar el juego</h2><p class="nota" style="margin:0">Borra todas las bandas y sus datos, las noticias y la lluvia de las temporadas, y vuelve a poner el calendario en el día de hoy como primer día de ensayo.</p>
   <label class="opt2"><input type="checkbox" id="rc"> Borrar también todas las cuentas (menos las de administrador)</label>
   <label>Escribe REINICIAR para confirmar</label><input id="rt" autocomplete="off"><button class="b3x rojo" id="rj">Reiniciar el juego</button></section>`;
   const llama = async (fn, args, ok) => { const {error} = await sb.rpc(fn, args); if (error) return aviso(error.message); aviso(''); await pAdmin(); window.scrollTo(0, 0); alert(ok); };
+  document.getElementById('cpd').onclick = async () => {
+    const bt = document.getElementById('cpd'); bt.disabled = true; bt.textContent = 'Preparando la copia…';
+    const {data, error} = await sb.rpc('exportar_todo');
+    bt.disabled = false; bt.textContent = 'Descargar copia de seguridad';
+    if (error) return aviso(error.message);
+    const a = document.createElement('a'), d = new Date(), z = n => String(n).padStart(2, '0');
+    a.href = URL.createObjectURL(new Blob([JSON.stringify(data)], {type: 'application/json'}));
+    a.download = `copia_bandas_${d.getFullYear()}-${z(d.getMonth() + 1)}-${z(d.getDate())}.json`;
+    document.body.appendChild(a); a.click(); a.remove();
+  };
   document.getElementById('pr2').onclick = () => {
     const e = ov(`<div class="avo">${htmlResumenOfertas([{tipo: 'ganada', hermandad: 'Pino Montano (Sevilla)', jornada: 'Lunes Santo', otra: 'Banda Rival'}, {tipo: 'ganada', hermandad: 'El Museo (Sevilla)', jornada: 'Martes Santo', otra: null}, {tipo: 'perdida', hermandad: 'San Pablo (Sevilla)', jornada: 'Miércoles Santo', otra: 'Cruz Roja'}, {tipo: 'descartada', hermandad: 'El Cerro (Sevilla)', jornada: 'Jueves Santo', otra: null}, {tipo: 'robada', hermandad: 'La Paz (Sevilla)', jornada: 'Viernes Santo', otra: 'Los Gitanos'}])}</div><p class="nota">Ejemplo con datos inventados.</p><button class="b2" id="okp">Cerrar</button>`);
     document.getElementById('okp').onclick = () => e.remove();
