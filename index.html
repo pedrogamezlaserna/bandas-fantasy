@@ -1512,7 +1512,8 @@ let ADMA = null;
 async function pAdmin() {
   const v = document.getElementById('vista');
   v.innerHTML = '<section><h2>Administrador</h2><p class="nota">Cargando…</p></section>';
-  const [{data: est, error: e1}, {data: js, error: e2}] = await Promise.all([sb.rpc('admin_estado'), sb.rpc('admin_jugadores')]);
+  const [{data: est, error: e1}, {data: js, error: e2}, ra_] = await Promise.all([sb.rpc('admin_estado'), sb.rpc('admin_jugadores'), sb.rpc('admin_actividad')]);
+  const ACT = (ra_ && !ra_.error && ra_.data) ? ra_.data : {};
   if (e1 || e2) { v.innerHTML = ''; return aviso((e1 || e2).message); }
   const f = t => t ? new Date(t).toLocaleString('es-ES', {day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit'}) : 'nunca';
   v.innerHTML = `<section><h2>Estado del juego</h2>
@@ -1520,7 +1521,7 @@ async function pAdmin() {
   <div class="fila2"><span>Día del juego</span><span>${est.dia} (${est.fase === 'ensayo' ? 'ensayo' : 'Semana Santa'})</span></div>
   <div class="fila2"><span>Temporada</span><span>${est.temporada}</span></div>
   <div class="fila2"><span>Cuentas / bandas</span><span>${est.cuentas} / ${est.bandas}</span></div></section>
-  <section><h2>Jugadores</h2>${js.map(j => `<div class="avj" data-j="${j.id}"><div class="fila" style="margin:0"><div style="flex:1;min-width:0"><b>${h(j.usuario)}</b>${j.admin ? ' <span class="pill" style="background:var(--oro2)">Admin</span>' : ''}<small style="display:block;color:var(--gris)">${j.banda ? h(j.banda) + ' · nivel ' + j.nivel + ' · ' + eur(j.dinero) + ' · ' + j.acciones + ' acciones' : 'Sin banda'}</small><small style="display:block;color:var(--gris)">${j.correo ? h(j.correo) : 'Sin correo'} · Última conexión: ${f(j.ultima)}</small></div></div>
+  <section><h2>Jugadores</h2>${js.map(j => `<div class="avj" data-j="${j.id}"><div class="fila" style="margin:0"><div style="flex:1;min-width:0"><b>${h(j.usuario)}</b>${j.admin ? ' <span class="pill" style="background:var(--oro2)">Admin</span>' : ''}<small style="display:block;color:var(--gris)">${j.banda ? h(j.banda) + ' · nivel ' + j.nivel + ' · ' + eur(j.dinero) + ' · ' + j.acciones + ' acciones' : 'Sin banda'}</small><small style="display:block;color:var(--gris)">${j.correo ? h(j.correo) : 'Sin correo'} · Última actividad: ${ACT[j.id] ? f(ACT[j.id]) : 'sin registrar aún'} · Inicio de sesión: ${f(j.ultima)}</small></div></div>
   <div class="ajb" hidden>
     <label>Cambiar nombre de usuario</label><input class="au" placeholder="Nuevo usuario (sin tildes ni espacios)" autocapitalize="none" autocomplete="off"><button class="b3x" data-a="usuario">Cambiar usuario</button>
     <label>Nueva contraseña</label><input class="ac" placeholder="Mínimo 6 caracteres"><button class="b3x" data-a="clave">Cambiar contraseña</button>
