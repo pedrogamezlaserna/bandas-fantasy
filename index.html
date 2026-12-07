@@ -423,7 +423,7 @@ async function pInicio() {
   <section id="ratq" hidden></section><section id="rfin" hidden></section>${new Date().toLocaleDateString('sv-SE', {timeZone: 'Europe/Madrid'}) === '2026-11-25' ? `<section style="border-left:5px solid #e8b84a"><h2>Novedad: el rescate de contratos</h2><p style="margin:0 0 6px">Ya no se puede quitar un contrato con una oferta normal. Las hermandades libres se ofertan como siempre. Las que ya tienen banda se pueden <b>rescatar</b> (pestaña Contratos, día de ensayo):</p><p class="nota" style="margin:0">• Cuesta 1 acción y ${P.rescate_xp} de experiencia, se gane o no.<br>• Si ganas, pagas a la banda dueña el mayor entre el ${P.rescate_pct} % de tu dinero y la mitad de lo que paga la hermandad en una temporada y el contrato queda a ${P.rescate_anios} años, blindado.<br>• Probabilidad: ${P.rescate_base} % para el dueño y ${100 - P.rescate_base} % para ti. El dueño puede pagar para defenderse y subirla.<br>• Un rescate por banda y temporada. También puedes rescindir un contrato pagando una indemnización.</p></section>` : ''}
   ${sem ? '<section id="rsum" hidden></section>' : ''}
   <section>${semP ? `<h2>Semana Santa</h2><p style="margin:0 0 8px">Hoy es día de procesiones. Toca cada jornada cuando quieras. A las 00:00, las que no hayas tocado se resolverán solas y cobrarás solo la mitad de dinero y de experiencia.</p><div id="sj"></div>`
-  : `<h2>${sem ? 'Semana Santa sin procesiones' : 'Día de ensayo'}</h2>${sem ? '<p style="margin:0 0 8px">Hoy es día de procesiones, pero tu banda no tiene contratos. Mientras tanto puedes ensayar, componer y montar marchas con tus acciones.</p>' : ''}<div class="fila2" style="margin-top:0"><span>Acciones de hoy</span><span>${a} de ${P.acciones_dia}</span></div>
+  : `<h2>${sem ? 'Semana Santa sin procesiones' : 'Día de ensayo'}</h2>${sem ? '<p style="margin:0 0 8px">Hoy es día de procesiones, pero tu banda no tiene contratos. Mientras tanto puedes ensayar con tus acciones, y componer o montar marchas.</p>' : ''}<div class="fila2" style="margin-top:0"><span>Acciones de hoy</span><span>${a} de ${P.acciones_dia}</span></div>
   <div class="dots" aria-hidden="true">${Array.from({length: P.acciones_dia}, (_, i) => `<i class="${i < a ? '' : 'off'}"></i>`).join('')}</div>
   <button id="ens" class="fund" style="margin-top:10px" ${a < 1 ? 'disabled' : ''}>Ensayar (1 acción)</button>`}
   <div class="fila2"><span>Nivel ${B.nivel}</span><span>${B.experiencia} xp</span></div><div class="xp"><i style="width:${prog}%"></i></div>
@@ -828,7 +828,7 @@ async function semanaDatos() {
 const pendiente = S => S.cs.find(c => !S.A[c.hermandad_id]);
 const sigDe = S => { const c = pendiente(S); return c ? {c, prev: S.T[c.hermandades.jornada]} : null; };
 const datosActuacion = (a, hm) => ({...a.detalle, decision: a.decision, llueve: a.llueve, prevision: a.prevision, refuerzos: a.refuerzos, ingresos: a.ingresos,
-  coste: a.coste, xp: a.xp, prestigio: a.prestigio, satisfaccion: a.satisfaccion, retraso: a.retraso, auto: a.auto, hermandad: hm.nombre, jornada: hm.jornada,
+  coste: a.coste, xp: a.xp, prestigio: a.prestigio, satisfaccion: a.satisfaccion, hid: a.hermandad_id, temp: a.temporada, sj: a.sat_jugado, retraso: a.retraso, auto: a.auto, hermandad: hm.nombre, jornada: hm.jornada,
   fuera: hm.ciudad !== 'Sevilla', ciudad: hm.ciudad, viaje: hm.ciudad !== 'Sevilla' ? ((a.detalle && a.detalle.viaje != null) ? a.detalle.viaje : (P.desplazamiento || 400)) : 0});
 
 async function resumenFin() {
@@ -930,18 +930,19 @@ async function previaJornada(c, prev) {
     slots.forEach(([t, calle], k) => { const sel = e.querySelector(`[data-s="${k}"]`); const pos = t === 'Salida' ? 0 : t === 'Punto clave' ? 1 : t === 'Punto clave 2' ? 2 : t === 'Recogida' ? 4 : (q++ === 0 ? 2 : 3); marchas[pos] = sel ? +sel.value : 0; });
     const {data, error} = await sb.rpc('jugar_jornada', {p_h: c.hermandad_id, p_ref: n, p_marchas: marchas});
     if (error) { e.remove(); return aviso(error.message); }
+    data.hid = c.hermandad_id; data.temp = E.temporada; data.sj = false;
     const S = await semanaDatos();
     cronica(data, sigDe(S), S);
   };
 }
 
-function cronica(d, sig, S) {
+function cronica(d, sig, S, alFinal) {
   const pag = [];
   if (d.decision === 'no_sale') pag.push('nosale');
   else FASES.forEach(f => { if ((d.tramos || []).some(t => t.momento === f) && !(d.decision === 'refugia' && f === 'Recogida')) pag.push(f); });
   if (d.decision === 'refugia') pag.push('refugio', 'vuelta');
   pag.push('fin');
-  let i = 0;
+  let i = alFinal ? pag.length - 1 : 0;
   const hs = t => t || '—';
   const pintar = () => {
     const pg = pag[i], ultimo = i === pag.length - 1;
@@ -955,9 +956,11 @@ function cronica(d, sig, S) {
       <div class="fila2"><span>Experiencia</span><span>+${d.xp} xp</span></div>
       <div class="fila2"><span>Prestigio</span><span>${d.prestigio > 0 ? '+' : ''}${d.prestigio}</span></div>
       ${d.decision !== 'no_sale' && !d.auto ? `<div class="fila2"><span>Satisfacción de la hermandad</span><span>${d.satisfaccion} %</span></div>
+      ${d.satmsg ? `<p class="nota" style="margin:4px 0 0;color:#14532d"><b>${d.satmsg}</b></p>` : ''}
       ${d.fuera ? `<div class="fila2"><span>${d.retraso < 0 ? 'Recogida anticipada' : 'Retraso en la recogida'}</span><span>${Math.abs(d.retraso)} min</span></div>` : `<div class="fila2"><span>Recogida</span><span>${hs(d.hora_recogida)} (oficial ${hs(d.hora_recogida_oficial)})</span></div>`}` : ''}
       ${d.cansancio !== undefined && d.decision !== 'no_sale' && !d.auto ? `<div class="fila2"><span>Cansancio de la banda</span><span>${['Fresca', 'Al límite', 'Cansada'][d.cansancio]}</span></div>` : ''}
       ${d.sig_jornada && d.sig_cansancio !== undefined && d.sig_cansancio !== null ? `<p class="nota" style="margin:8px 0 0;color:#4a3a5a"><b>Próxima: ${h(d.sig_hermandad)} (${d.sig_jornada}).</b> ${['Tu banda llegará fresca: los refuerzos no son imprescindibles.', 'Tu banda llegará al límite: unos refuerzos ayudarían.', 'Tu banda llegará cansada: te conviene contratar refuerzos.'][d.sig_cansancio]}</p>` : ''}
+      ${d.decision !== 'no_sale' && !d.auto && d.hid && !d.sj && d.satisfaccion < 100 ? `<div class="avo" style="margin-top:10px"><b>¿Dejamos mejor sabor de boca?</b><br><small>Juega un minijuego para subir la satisfacción de la hermandad hasta 20 puntos (puntuación × 0,2). Solo hay un intento por procesión y con 0 puntos todo se queda igual. La satisfacción cuenta para que te renueven el contrato.</small><button class="b2" id="msat">Jugar</button></div>` : ''}
       ${d.auto ? '<p class="nota" style="color:#4a3a5a">Esta jornada se resolvió sola porque no te conectaste: cobraste la mitad.</p>' : ''}</div>
       ${d.decision === 'refugia' ? '<div class="avo">Por mojarse y por volver al día siguiente, el cobro y la experiencia suben.</div>' : ''}`;
     else if (pg === 'refugio') cuerpo = escenaCronica('Carrera oficial', true, 'Lluvia') + `<div class="avo"><b class="tramo">ESTA NOCHE</b>El cielo se ha cerrado y la lluvia no da tregua. La Junta de Gobierno decide que los pasos se resguarden en la Catedral y que la cofradía retome el camino de vuelta al amanecer.<br><span class="pill" style="margin-top:6px;display:inline-block;background:#f4d98c;color:#2a1238">Se refugia y vuelve al amanecer</span></div>
@@ -970,6 +973,8 @@ function cronica(d, sig, S) {
              : '<button class="b2" id="rsn">Resumen de la Semana Santa</button>') + '<button class="b3" id="cl2" style="text-align:center">Cerrar</button>';
     const ove = ov(`<h2>${tit}</h2><p>${h(d.hermandad)} · ${d.jornada}</p>${cuerpo}${botones}`); pintaBanda(ove);
     const cerrar = () => { document.getElementById('ov').remove(); init(); };
+    const ms = document.getElementById('msat');
+    if (ms) ms.onclick = () => { MODOS = {d, sig, S}; LIBRE = false; document.getElementById('ov').remove(); ctxA(); [pulso, afinacion, paso, frase, carrera, compas, partitura][Math.floor(Math.random() * 7)](); };
     if (!ultimo) document.getElementById('sig').onclick = () => { i++; pintar(); };
     else {
       document.getElementById('cl2').onclick = cerrar;
@@ -1079,12 +1084,18 @@ async function trofeos() {
     document.getElementById('oktr').onclick = () => e.remove();
   } catch (e) {}
 }
-let JUEGO = '';
+let JUEGO = '', MODOS = null;
 document.addEventListener('contextmenu', e => { if (e.target.closest && e.target.closest('.ov')) e.preventDefault(); });
 const hecho = (acaba) => { let ya = false; const jg = JUEGO; return async sc => {
   if (ya) return; ya = true; acaba && acaba();
   if (jg) { const rp = sb.rpc('registrar_record', {p_juego: jg, p_puntos: Math.max(0, Math.min(100, Math.round(sc)))}); if (LIBRE) { try { await rp; } catch (e) {} } }
   if (LIBRE) { LIBRE = false; const o = document.getElementById('ov'); o && o.remove(); const e = ov(`<h2>Juegos</h2><p>Puntuación: ${sc} de 100.</p><p class="nota">Aquí no se gana experiencia ni se gastan acciones.</p><button class="b2" id="okl">Continuar</button>`); document.getElementById('okl').onclick = () => e.remove(); pLibre(); return; }
+  if (MODOS) { const m = MODOS; MODOS = null; const o = document.getElementById('ov'); o && o.remove();
+    const {data: bn, error: eb} = await sb.rpc('subir_satisfaccion', {p_h: m.d.hid, p_temp: m.d.temp, p_puntos: Math.max(0, Math.min(100, Math.round(sc)))});
+    if (eb) { aviso(eb.message); return cronica(m.d, m.sig, m.S, true); }
+    m.d.sj = true; m.d.satisfaccion = Math.min(100, m.d.satisfaccion + bn);
+    m.d.satmsg = `Puntuación ${sc} de 100: ` + (bn > 0 ? `la satisfacción sube ${bn} puntos.` : 'la satisfacción se queda igual.');
+    return cronica(m.d, m.sig, m.S, true); }
   const {data, error} = await sb.rpc('ensayar_pulso', {p_puntuacion: sc});
   if (error) { const o = document.getElementById('ov'); o && o.remove(); return aviso(error.message); }
   fin('Ensayo terminado', `Puntuación: ${sc} de 100. Ganas ${data} xp.`);
@@ -1100,11 +1111,11 @@ function pLibre() {
   <section><h2>Ranking</h2><p class="nota" style="margin:0 0 8px">Mejor puntuación de cada director. General = suma de las mejores de cada juego.</p><div id="rkc" style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px">${RK.map((k, i) => `<button class="${k === RKSEL ? 'of' : 'b2'}" data-rk="${k}" style="width:auto;padding:0 12px;margin:0;height:34px">${RN_[i]}</button>`).join('')}</div><div id="rkl"><p class="nota">Cargando…</p></div></section>`;
   v.querySelectorAll('[data-rk]').forEach(b => b.onclick = () => { RKSEL = b.dataset.rk; pLibre(); });
   sb.rpc('ranking_juegos', {p_juego: RKSEL}).then(({data, error}) => { const d = document.getElementById('rkl'); if (!d) return; if (error || !data) { d.innerHTML = '<p class="nota">No se pudo cargar el ranking.</p>'; return; } const t = data.top || []; d.innerHTML = t.length ? t.map(r => `<div class="fila"${r.yo ? ' style="background:#f3ead7"' : ''}><b style="width:28px">${r.pos}</b><span style="flex:1">${h(r.usuario)}${r.yo ? ' (tú)' : ''}</span><b>${r.puntos}</b></div>`).join('') + (data.yo && data.yo.pos > 10 ? `<div class="fila" style="background:#f3ead7"><b style="width:28px">${data.yo.pos}</b><span style="flex:1">Tú</span><b>${data.yo.puntos}</b></div>` : '') : '<p class="nota">Nadie ha jugado todavía. ¡Sé el primero!</p>'; });
-  v.querySelectorAll('[data-j]').forEach(b => b.onclick = () => { LIBRE = true; ctxA(); J[+b.dataset.j][2](); });
+  v.querySelectorAll('[data-j]').forEach(b => b.onclick = () => { LIBRE = true; MODOS = null; ctxA(); J[+b.dataset.j][2](); });
 }
 
 async function ensayar() {
-  LIBRE = false;
+  LIBRE = false; MODOS = null;
   if (!ensOK()) return aviso('Hoy es día de Semana Santa.');
   if (B.acciones < 1) return aviso('No te quedan acciones hoy.');
   ctxA();
@@ -1736,13 +1747,11 @@ let CF = {titulo: '', comp: '', estilo: '', ded: '', inv: 'cuidada'};
 const ESTILOS = {fun: ['Lenta', 'Lenta con cornetas', 'Fúnebre'], ale: ['Con cornetas', 'De procesión']};
 const INVS = [['boceto', 'Boceto', 'compo_boceto', 'Calidad 40-60'], ['cuidada', 'Cuidada', 'compo_cuidada', 'Calidad 60-80'], ['magistral', 'Magistral', 'compo_magistral', 'Calidad 80-100']];
 function pComponer() {
-  const v = document.getElementById('vista'), acc = P.compo_acciones || 4, inv = INVS.find(i => i[0] === CF.inv), coste = P[inv[2]];
-  const nrep = (B.repertorio || []).length, ens = ensOK();
-  const ok = CF.titulo.trim().length >= 2 && CF.comp.trim().length >= 2 && CF.estilo && ens && B.acciones >= acc && B.dinero >= coste && nrep < MAXREP();
+  const v = document.getElementById('vista'), inv = INVS.find(i => i[0] === CF.inv), coste = P[inv[2]] === undefined ? undefined : P[inv[2]] * 2;
+  const nrep = (B.repertorio || []).length;
+  const ok = CF.titulo.trim().length >= 2 && CF.comp.trim().length >= 2 && CF.estilo && B.dinero >= coste && nrep < MAXREP();
   const falta = [];
   if (coste === undefined) falta.push('el juego no tiene configurados los precios de composición (falta ejecutar el SQL 15a)');
-  if (!ens) falta.push('hoy es día de Semana Santa: solo se compone en día de ensayo (o si no tienes contratos)');
-  if (B.acciones < acc) falta.push(`te quedan ${B.acciones} acciones y componer cuesta ${acc}`);
   if (coste !== undefined && B.dinero < coste) falta.push(`esta inversión cuesta ${eur(coste)} y tienes ${eur(B.dinero)}`);
   if (nrep >= MAXREP()) falta.push('tu repertorio está completo');
   if (CF.titulo.trim().length < 2) falta.push('escribe un título');
@@ -1750,20 +1759,20 @@ function pComponer() {
   if (!CF.estilo) falta.push('elige un estilo');
   const fun = ESTILOS.fun.includes(CF.estilo), corte = !CF.estilo ? '' : fun ? 'Corte fúnebre' : 'Corte alegre';
   const chip = e => `<button class="seg ${CF.estilo === e ? 'on' : ''}" data-e="${e}" style="min-height:44px">${e}</button>`;
-  v.innerHTML = `<section><h2>Componer una marcha</h2><p class="nota" style="margin:0">Crea una marcha propia para tu banda. Solo en día de ensayo.</p>
+  v.innerHTML = `<section><h2>Componer una marcha</h2><p class="nota" style="margin:0">Crea una marcha propia para tu banda. Puedes componer cualquier día y no gasta acciones, pero sale más cara que antes.</p>
   <label for="ct">Título</label><input id="ct" maxlength="50" value="${h(CF.titulo)}"><label for="cc">Compositor</label><input id="cc" maxlength="50" value="${h(CF.comp)}">
   <div class="lbl">Estilo</div><p class="nota" style="margin:0 0 6px">De corte fúnebre</p><div class="bt" style="flex-wrap:wrap">${ESTILOS.fun.map(chip).join('')}</div>
   <p class="nota" style="margin:10px 0 6px">De corte alegre</p><div class="bt" style="flex-wrap:wrap">${ESTILOS.ale.map(chip).join('')}</div>
   <label for="cd">Dedicatoria <span class="op">(opcional)</span></label><input id="cd" maxlength="60" value="${h(CF.ded)}"><p class="nota" style="text-align:right" id="cn">${CF.ded.length} de 60 caracteres</p></section>
-  <section><h2>Inversión</h2><p class="nota" style="margin:0 0 6px">Más inversión, mejor marcha. Todas cuestan ${acc} acciones.</p>
-  ${INVS.map(([k, n, p, q]) => `<button class="inv ${CF.inv === k ? 'on' : ''}" data-i="${k}"><span><b>${n}</b><small>${q}</small></span><b>${eur(P[p])}</b></button>`).join('')}</section>
+  <section><h2>Inversión</h2><p class="nota" style="margin:0 0 6px">Más inversión, mejor marcha. Ninguna gasta acciones.</p>
+  ${INVS.map(([k, n, p, q]) => `<button class="inv ${CF.inv === k ? 'on' : ''}" data-i="${k}"><span><b>${n}</b><small>${q}</small></span><b>${eur(P[p] * 2)}</b></button>`).join('')}</section>
   <section><div class="tag" style="font-weight:800;font-size:12px;text-transform:uppercase;color:var(--v2)">Vista previa</div><b style="font:700 22px 'Cormorant Garamond',serif">«${h(CF.titulo.trim() || 'Título de la marcha')}»</b>
   <p class="nota" style="margin:2px 0">${h(CF.comp.trim() || 'Compositor')} · ${CF.estilo ? 'Marcha ' + CF.estilo.toLowerCase() : 'Elige un estilo'}${CF.ded.trim() ? '<br>' + h(CF.ded.trim()) : ''}</p>
   ${corte ? `<span class="pill p2">${corte}</span> ` : ''}<span class="pill" style="background:var(--oro2)">${inv[3].replace('Calidad', 'Calidad esperada')}</span></section>
   <section><p class="nota" style="margin:0"><b>Efecto en el juego:</b> las marchas lentas cuentan como fúnebres para tu repertorio y las de cornetas o de procesión como alegres. Las propias dan un pequeño extra de satisfacción cuando salen en la crónica, más cuanto mayor sea su calidad. Otras bandas no pueden montarlas. Al estrenarla sale una noticia para todos.</p></section>
   <button class="of2" id="vb">${MBACK === 'tienda' ? 'Volver a la Tienda' : 'Volver a Mi banda'}</button>
   ${falta.length ? `<p class="nota" style="color:#8a1c10;font-weight:700">Para componer: ${falta.join('; ')}.</p>` : ''}
-  <div class="barra-fija"><button class="of" id="cg" ${ok ? '' : 'disabled'}>Componer (${acc} acciones · ${eur(coste)})</button></div>`;
+  <div class="barra-fija"><button class="of" id="cg" ${ok ? '' : 'disabled'}>Componer (${eur(coste)})</button></div>`;
   const leer = () => { CF.titulo = document.getElementById('ct').value; CF.comp = document.getElementById('cc').value; CF.ded = document.getElementById('cd').value; };
   ['ct', 'cc', 'cd'].forEach(i => document.getElementById(i).onchange = () => { leer(); pComponer(); });
   document.getElementById('cd').oninput = () => { document.getElementById('cn').textContent = document.getElementById('cd').value.length + ' de 60 caracteres'; };
