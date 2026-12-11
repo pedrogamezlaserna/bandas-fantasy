@@ -628,7 +628,7 @@ function pTienda() {
 }
 
 const JORN = ['Vísperas', 'Domingo de Ramos', 'Lunes Santo', 'Martes Santo', 'Miércoles Santo', 'Jueves Santo', 'Madrugá', 'Viernes Santo', 'Sábado Santo', 'Domingo de Resurrección'];
-let H = null, fil = 'todas', ciu = 'todas', abF = false;
+let OFTD = new Set(), H = null, fil = 'todas', ciu = 'todas', abF = false;
 const compat = (x, p) => Math.round(0.7 * (100 - Math.abs(p.pf - x.pct_funebre)) + 0.3 * (100 - Math.abs(p.pot - (100 - x.pct_funebre))));
 
 let SINCON = false;
@@ -712,7 +712,7 @@ function tarjeta(x, e, p) {
     cuerpo = `<div class="lbl2">Banda actual</div><div class="ba"><b>${h(bn)}</b><span class="pill" ${ct ? 'style="background:var(--oro2)"' : ''}>${ct ? 'Jugador' : 'Ficticia'}</span></div>
     <div class="cm"><span>Pago por jornada <b>${eur(pagoDe(x, B.nivel))}</b></span><span>${Math.round(horasDe(x) * 10) / 10} h en la calle</span></div>
     <div class="cm"><span>Compatibilidad <b>${c}</b></span><span>mínima ${x.compat_min}</span></div>
-    <div class="bw"><div class="barra2"><i style="width:${c}%;background:${c >= x.compat_min ? 'var(--v2)' : '#8d8296'}"></i></div><u style="left:${x.compat_min}%"></u></div>${acc}`;
+    <div class="bw"><div class="barra2"><i style="width:${c}%;background:${c >= x.compat_min ? 'var(--v2)' : '#8d8296'}"></i></div><u style="left:${x.compat_min}%"></u></div>${e === 'l' && OFTD.has(x.id) ? '<div class="est" style="background:#fff4d6;color:#6b4a00"><b>Ya se ha ofrecido otra banda a esta hermandad.</b></div>' : ''}${acc}`;
   }
   return `<section class="hc"><div class="hh"><h2>${h(x.nombre)}</h2><span class="pill p2">${h(x.categoria || '')}</span></div>${cuerpo}</section>`;
 }
@@ -756,7 +756,8 @@ async function pContratos() {
     if (error) return aviso(error.message);
     H = data;
   }
-  const [rc, ro, rr] = await Promise.all([sb.from('contratos').select('hermandad_id,banda_id,anios,blindado_hasta,pago_pct,bandas(nombre)'), sb.from('ofertas').select('id,hermandad_id,prioridad'), sb.rpc('rescates_info')]);
+  const [rc, ro, rr, rf_] = await Promise.all([sb.from('contratos').select('hermandad_id,banda_id,anios,blindado_hasta,pago_pct,bandas(nombre)'), sb.from('ofertas').select('id,hermandad_id,prioridad'), sb.rpc('rescates_info'), sb.rpc('hermandades_ofertadas')]);
+  OFTD = new Set((rf_ && !rf_.error && rf_.data) || []);
   RI = (rr.data && !rr.error) ? rr.data : {contra: [], mio: null, usado: false};
   C = {}; (rc.data || []).forEach(c => { if (!C[c.hermandad_id] || c.banda_id === B.id) C[c.hermandad_id] = c; });
   O = {}; (ro.data || []).forEach(o => O[o.hermandad_id] = o);
@@ -925,6 +926,8 @@ async function previaJornada(c, prev) {
   document.getElementById('rm').onclick = () => { n = Math.max(0, n - 1); pintar(); };
   document.getElementById('rp').onclick = () => { if (n < P.refuerzo_max && (n + 1) * P.refuerzo_precio <= B.dinero) n++; pintar(); };
   document.getElementById('no').onclick = () => { e.remove(); init(); };
+  const norep = () => { const sels = [...e.querySelectorAll('[data-s]')]; sels.forEach(a => [...a.options].forEach(o => { o.disabled = o.value !== '0' && sels.some(b => b !== a && b.value === o.value); })); };
+  e.querySelectorAll('[data-s]').forEach(a => a.addEventListener('change', norep)); norep();
   document.getElementById('go3').onclick = async () => {
     document.getElementById('go3').disabled = true;
     const marchas = [0, 0, 0, 0, 0]; let q = 0;
@@ -966,8 +969,8 @@ function cronica(d, sig, S, alFinal) {
       ${d.decision === 'refugia' ? '<div class="avo">Por mojarse y por volver al día siguiente, el cobro y la experiencia suben.</div>' : ''}`;
     else if (pg === 'refugio') cuerpo = escenaCronica('Carrera oficial', true, 'Lluvia') + `<div class="avo"><b class="tramo">ESTA NOCHE</b>El cielo se ha cerrado y la lluvia no da tregua. La Junta de Gobierno decide que los pasos se resguarden en la Catedral y que la cofradía retome el camino de vuelta al amanecer.<br><span class="pill" style="margin-top:6px;display:inline-block;background:#f4d98c;color:#2a1238">Se refugia y vuelve al amanecer</span></div>
       <div class="avo"><b>Pasos a cubierto</b> · es un caso muy poco habitual.<br><b>Qué tiene que hacer tu banda:</b> nada esta noche. Al amanecer vuelve a sonar, y no gasta acciones: es la misma jornada.<br><small style="color:#6a5f73">Un gesto de paciencia con la hermandad suma puntos.</small></div>`;
-    else if (pg === 'vuelta') cuerpo = escenaCronica('Recogida', false, 'Despejado') + `<div class="avo"><b class="tramo">ESTA MAÑANA</b>Por ahora no llueve. ${h(d.hermandad)} reanuda su camino de vuelta con las primeras luces del día.<div class="fila2"><span>Salida a las 08:00</span><span>Desde la Catedral</span></div></div>` + (d.tramos || []).filter(t => t.momento === 'Recogida').map(t => `<div class="avo"><b class="tramo">${h(t.tramo.toUpperCase())}</b>${h(t.texto)}<br>${t.marcha ? `<small class="mch">♪ Suena «${h(t.marcha)}»${t.encaje === 'si' ? ' · encaja con la hermandad' : t.encaje === 'no' ? ' · no encaja con la hermandad' : ''}</small><br>` : ''}<span class="pill" style="margin-top:6px;display:inline-block;background:${t.efecto > 0 ? '#e1f2e6' : t.efecto < 0 ? '#fbe9e7' : '#efe9f3'};color:${t.efecto > 0 ? '#1d6236' : t.efecto < 0 ? '#8a1c10' : '#4a2466'}">Satisfacción ${filaEf(t.efecto)}</span></div>`).join('');
-    else cuerpo = escenaCronica(pg, d.llueve, d.llueve ? 'Lluvia' : 'Despejado') + (d.tramos || []).filter(t => t.momento === pg).map(t => `<div class="avo"><b class="tramo">${h(t.tramo.toUpperCase())}</b>${h(t.texto)}<br>${t.marcha ? `<small class="mch">♪ Suena «${h(t.marcha)}»${t.encaje === 'si' ? ' · encaja con la hermandad' : t.encaje === 'no' ? ' · no encaja con la hermandad' : ''}</small><br>` : ''}<span class="pill" style="margin-top:6px;display:inline-block;background:${t.efecto > 0 ? '#e1f2e6' : t.efecto < 0 ? '#fbe9e7' : '#efe9f3'};color:${t.efecto > 0 ? '#1d6236' : t.efecto < 0 ? '#8a1c10' : '#4a2466'}">Satisfacción ${filaEf(t.efecto)}</span></div>`).join('');
+    else if (pg === 'vuelta') cuerpo = escenaCronica('Recogida', false, 'Despejado') + `<div class="avo"><b class="tramo">ESTA MAÑANA</b>Por ahora no llueve. ${h(d.hermandad)} reanuda su camino de vuelta con las primeras luces del día.<div class="fila2"><span>Salida a las 08:00</span><span>Desde la Catedral</span></div></div>` + (d.tramos || []).filter(t => t.momento === 'Recogida').map(t => `<div class="avo"><b class="tramo">${h(t.tramo.toUpperCase())}</b>${h(t.texto)}<br>${t.marcha ? `<small class="mch">♪ Suena «${h(t.marcha)}»${t.encaje === 'si' ? ' · encaja con la hermandad' : t.encaje === 'no' ? ' · no encaja con la hermandad' : ''}${t.dedic ? ' · dedicada a esta hermandad: +' + t.dedic + ' de satisfacción' : ''}</small><br>` : ''}<span class="pill" style="margin-top:6px;display:inline-block;background:${t.efecto > 0 ? '#e1f2e6' : t.efecto < 0 ? '#fbe9e7' : '#efe9f3'};color:${t.efecto > 0 ? '#1d6236' : t.efecto < 0 ? '#8a1c10' : '#4a2466'}">Satisfacción ${filaEf(t.efecto)}</span></div>`).join('');
+    else cuerpo = escenaCronica(pg, d.llueve, d.llueve ? 'Lluvia' : 'Despejado') + (d.tramos || []).filter(t => t.momento === pg).map(t => `<div class="avo"><b class="tramo">${h(t.tramo.toUpperCase())}</b>${h(t.texto)}<br>${t.marcha ? `<small class="mch">♪ Suena «${h(t.marcha)}»${t.encaje === 'si' ? ' · encaja con la hermandad' : t.encaje === 'no' ? ' · no encaja con la hermandad' : ''}${t.dedic ? ' · dedicada a esta hermandad: +' + t.dedic + ' de satisfacción' : ''}</small><br>` : ''}<span class="pill" style="margin-top:6px;display:inline-block;background:${t.efecto > 0 ? '#e1f2e6' : t.efecto < 0 ? '#fbe9e7' : '#efe9f3'};color:${t.efecto > 0 ? '#1d6236' : t.efecto < 0 ? '#8a1c10' : '#4a2466'}">Satisfacción ${filaEf(t.efecto)}</span></div>`).join('');
     const tit = pg === 'fin' ? 'Jornada completada' : pg === 'nosale' ? 'No sale' : pg === 'refugio' ? 'Refugio en la Catedral' : pg === 'vuelta' ? 'La vuelta' : pg;
     const botones = !ultimo ? `<button class="b2" id="sig">${pg === 'refugio' ? 'Entendido, hasta mañana' : pg === 'vuelta' ? 'Ver cómo ha ido la jornada' : 'Siguiente'}</button>`
       : (sig ? `<button class="b2" id="nx">Siguiente contrato (${h(sig.c.hermandades.nombre)} - ${sig.c.hermandades.jornada})</button>`
@@ -1756,10 +1759,12 @@ async function pMontaje() {
 }
 
 // ======== Composición ========
-let CF = {titulo: '', comp: '', estilo: '', ded: '', inv: 'cuidada'};
+let CF = {titulo: '', comp: '', estilo: '', ded: '', inv: 'cuidada', hd: ''}, MISCON = null;
 const ESTILOS = {fun: ['Lenta', 'Lenta con cornetas', 'Fúnebre'], ale: ['Con cornetas', 'De procesión']};
 const INVS = [['boceto', 'Boceto', 'compo_boceto', 'Calidad 40-60'], ['cuidada', 'Cuidada', 'compo_cuidada', 'Calidad 60-80'], ['magistral', 'Magistral', 'compo_magistral', 'Calidad 80-100']];
 function pComponer() {
+  if (MISCON === null) { MISCON = []; sb.from('contratos').select('hermandad_id,hermandades(nombre)').eq('banda_id', B.id).then(r => { MISCON = (r.data || []).map(c => ({id: c.hermandad_id, nombre: String(c.hermandades.nombre).replace(/ \([^()]*\)$/, '')})); pComponer(); }); }
+  const hdN = (MISCON.find(c => String(c.id) === String(CF.hd)) || {}).nombre;
   const v = document.getElementById('vista'), inv = INVS.find(i => i[0] === CF.inv), coste = P[inv[2]] === undefined ? undefined : P[inv[2]] * 2;
   const nrep = (B.repertorio || []).length;
   const ok = CF.titulo.trim().length >= 2 && CF.comp.trim().length >= 2 && CF.estilo && B.dinero >= coste && nrep < MAXREP();
@@ -1776,7 +1781,9 @@ function pComponer() {
   <label for="ct">Título</label><input id="ct" maxlength="50" value="${h(CF.titulo)}"><label for="cc">Compositor</label><input id="cc" maxlength="50" value="${h(CF.comp)}">
   <div class="lbl">Estilo</div><p class="nota" style="margin:0 0 6px">De corte fúnebre</p><div class="bt" style="flex-wrap:wrap">${ESTILOS.fun.map(chip).join('')}</div>
   <p class="nota" style="margin:10px 0 6px">De corte alegre</p><div class="bt" style="flex-wrap:wrap">${ESTILOS.ale.map(chip).join('')}</div>
-  <label for="cd">Dedicatoria <span class="op">(opcional)</span></label><input id="cd" maxlength="60" value="${h(CF.ded)}"><p class="nota" style="text-align:right" id="cn">${CF.ded.length} de 60 caracteres</p></section>
+  <label for="chd">Dedicar a una de tus hermandades <span class="op">(opcional)</span></label><select id="chd"><option value="">Ninguna</option>${MISCON.map(c => `<option value="${c.id}" ${String(CF.hd) === String(c.id) ? 'selected' : ''}>${h(c.nombre)}</option>`).join('')}</select>
+  <p class="nota" style="margin:4px 0 0">${CF.hd ? 'Cuando esta marcha suene en la procesión de esa hermandad, subirá la satisfacción: +2 la primera vez y +1 las siguientes.' : MISCON.length ? 'Si la dedicas, además dará satisfacción en la procesión de esa hermandad.' : 'Aún no tienes contratos a los que dedicarla.'}</p>
+  <label for="cd">Dedicatoria <span class="op">(opcional)</span></label><input id="cd" maxlength="60" value="${h(CF.hd ? (hdN || '') : CF.ded)}" ${CF.hd ? 'disabled' : ''}><p class="nota" style="text-align:right" id="cn">${(CF.hd ? (hdN || '') : CF.ded).length} de 60 caracteres</p></section>
   <section><h2>Inversión</h2><p class="nota" style="margin:0 0 6px">Más inversión, mejor marcha. Ninguna gasta acciones.</p>
   ${INVS.map(([k, n, p, q]) => `<button class="inv ${CF.inv === k ? 'on' : ''}" data-i="${k}"><span><b>${n}</b><small>${q}</small></span><b>${eur(P[p] * 2)}</b></button>`).join('')}</section>
   <section><div class="tag" style="font-weight:800;font-size:12px;text-transform:uppercase;color:var(--v2)">Vista previa</div><b style="font:700 22px 'Cormorant Garamond',serif">«${h(CF.titulo.trim() || 'Título de la marcha')}»</b>
@@ -1786,17 +1793,17 @@ function pComponer() {
   <button class="of2" id="vb">${MBACK === 'tienda' ? 'Volver a la Tienda' : 'Volver a Mi banda'}</button>
   ${falta.length ? `<p class="nota" style="color:#8a1c10;font-weight:700">Para componer: ${falta.join('; ')}.</p>` : ''}
   <div class="barra-fija"><button class="of" id="cg" ${ok ? '' : 'disabled'}>Componer (${eur(coste)})</button></div>`;
-  const leer = () => { CF.titulo = document.getElementById('ct').value; CF.comp = document.getElementById('cc').value; CF.ded = document.getElementById('cd').value; };
-  ['ct', 'cc', 'cd'].forEach(i => document.getElementById(i).onchange = () => { leer(); pComponer(); });
+  const leer = () => { CF.titulo = document.getElementById('ct').value; CF.comp = document.getElementById('cc').value; if (!CF.hd) CF.ded = document.getElementById('cd').value; CF.hd = document.getElementById('chd').value; };
+  ['ct', 'cc', 'cd', 'chd'].forEach(i => document.getElementById(i).onchange = () => { leer(); pComponer(); });
   document.getElementById('cd').oninput = () => { document.getElementById('cn').textContent = document.getElementById('cd').value.length + ' de 60 caracteres'; };
   v.querySelectorAll('[data-e]').forEach(b => b.onclick = () => { leer(); CF.estilo = b.dataset.e; pComponer(); });
   v.querySelectorAll('[data-i]').forEach(b => b.onclick = () => { leer(); CF.inv = b.dataset.i; pComponer(); });
   document.getElementById('vb').onclick = () => { if (MBACK === 'tienda') { tab = 'tienda'; volver(null); } else volver({v: 'mibanda'}); };
   document.getElementById('cg').onclick = async () => {
     leer(); const g = document.getElementById('cg'); g.disabled = true;
-    const {data, error} = await sb.rpc('componer_marcha', {p_titulo: CF.titulo, p_compositor: CF.comp, p_estilo: CF.estilo, p_dedicatoria: CF.ded, p_inversion: CF.inv});
+    const {data, error} = await sb.rpc('componer_marcha', {p_titulo: CF.titulo, p_compositor: CF.comp, p_estilo: CF.estilo, p_dedicatoria: CF.hd ? null : CF.ded, p_inversion: CF.inv, p_h: CF.hd ? +CF.hd : null});
     if (error) { g.disabled = false; return aviso(error.message); }
-    const t = CF.titulo.trim(); CF = {titulo: '', comp: '', estilo: '', ded: '', inv: 'cuidada'}; CAT = null;
+    const t = CF.titulo.trim(); CF = {titulo: '', comp: '', estilo: '', ded: '', inv: 'cuidada', hd: ''}; CAT = null;
     ov(`<h2>¡Marcha compuesta!</h2><p>«${h(t)}» ya está en tu repertorio con una calidad de ${data.calidad} sobre 100. Todos verán la noticia del estreno.</p><button class="b2" id="ok">Continuar</button>`);
     document.getElementById('ok').onclick = () => { document.getElementById('ov').remove(); SUB = {v: 'montaje'}; MT = 'pro'; init(); };
   };
