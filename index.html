@@ -420,9 +420,9 @@ async function verNoticias() {
 async function pInicio() {
   const p = perfil(), a = B.acciones, base = xpDe(B.nivel), sig = xpDe(B.nivel + 1), sem = E.fase === 'semana', semP = sem && !SINCON;
   const prog = B.nivel >= 20 ? 100 : Math.round(100 * (B.experiencia - base) / (sig - base));
-  const hoyM = new Date().toLocaleDateString('sv-SE', {timeZone: 'Europe/Madrid'}), verNov = hoyM <= '2026-12-12';
+  const hoyM = new Date().toLocaleDateString('sv-SE', {timeZone: 'Europe/Madrid'}), verNov = hoyM <= '2026-12-15';
   document.getElementById('vista').innerHTML = `
-  ${verNov ? '<button class="fund" id="nov" style="width:100%;margin-bottom:10px">★ Novedades: negociación con las hermandades</button>' : ''}<section id="ratq" hidden></section><section id="rfin" hidden></section>${new Date().toLocaleDateString('sv-SE', {timeZone: 'Europe/Madrid'}) === '2026-11-25' ? `<section style="border-left:5px solid #e8b84a"><h2>Novedad: el rescate de contratos</h2><p style="margin:0 0 6px">Ya no se puede quitar un contrato con una oferta normal. Las hermandades libres se ofertan como siempre. Las que ya tienen banda se pueden <b>rescatar</b> (pestaña Contratos, día de ensayo):</p><p class="nota" style="margin:0">• Cuesta 1 acción y ${P.rescate_xp} de experiencia, se gane o no.<br>• Si ganas, pagas a la banda dueña el mayor entre el ${P.rescate_pct} % de tu dinero y la mitad de lo que paga la hermandad en una temporada y el contrato queda a ${P.rescate_anios} años, blindado.<br>• Probabilidad: ${P.rescate_base} % para el dueño y ${100 - P.rescate_base} % para ti. El dueño puede pagar para defenderse y subirla.<br>• Un rescate por banda y temporada. También puedes rescindir un contrato pagando una indemnización.</p></section>` : ''}
+  ${verNov ? '<button class="fund" id="nov" style="width:100%;margin-bottom:10px">★ Novedades: renovaciones, refuerzos y cláusulas</button>' : ''}<section id="rpen" hidden style="border:2px solid #b7791f"></section><section id="ratq" hidden></section><section id="rfin" hidden></section>${new Date().toLocaleDateString('sv-SE', {timeZone: 'Europe/Madrid'}) === '2026-11-25' ? `<section style="border-left:5px solid #e8b84a"><h2>Novedad: el rescate de contratos</h2><p style="margin:0 0 6px">Ya no se puede quitar un contrato con una oferta normal. Las hermandades libres se ofertan como siempre. Las que ya tienen banda se pueden <b>rescatar</b> (pestaña Contratos, día de ensayo):</p><p class="nota" style="margin:0">• Cuesta 1 acción y ${P.rescate_xp} de experiencia, se gane o no.<br>• Si ganas, pagas a la banda dueña el mayor entre el ${P.rescate_pct} % de tu dinero y la mitad de lo que paga la hermandad en una temporada y el contrato queda a ${P.rescate_anios} años, blindado.<br>• Probabilidad: ${P.rescate_base} % para el dueño y ${100 - P.rescate_base} % para ti. El dueño puede pagar para defenderse y subirla.<br>• Un rescate por banda y temporada. También puedes rescindir un contrato pagando una indemnización.</p></section>` : ''}
   ${sem ? '<section id="rsum" hidden></section>' : ''}
   <section>${semP ? `<h2>Semana Santa</h2><p style="margin:0 0 8px">Hoy es día de procesiones. Toca cada jornada cuando quieras. A las 00:00, las que no hayas tocado se resolverán solas y cobrarás solo la mitad de dinero y de experiencia.</p><div id="sj"></div>`
   : `<h2>${sem ? 'Semana Santa sin procesiones' : 'Día de ensayo'}</h2>${sem ? '<p style="margin:0 0 8px">Hoy es día de procesiones, pero tu banda no tiene contratos. Mientras tanto puedes ensayar con tus acciones, y componer o montar marchas.</p>' : ''}<div class="fila2" style="margin-top:0"><span>Acciones de hoy</span><span>${a} de ${P.acciones_dia}</span></div>
@@ -439,13 +439,16 @@ async function pInicio() {
   <p class="nota">Repertorio de ${p.nm} marchas. Sonido: finura ${100 - p.pot}, potencia ${p.pot}.</p></section>`;
   if (!semP) document.getElementById('ens').onclick = ensayar;
   const bnov = document.getElementById('nov'); if (bnov) bnov.onclick = () => { const o = ov(`<h2>Novedades</h2><div style="text-align:left;max-width:440px;max-height:68vh;overflow:auto;line-height:1.5">
+    <h3>Nuevo: tú decides si renuevas</h3><p>Cuando una hermandad quiere renovarte, te sale en Inicio con tres botones: <b>Renovar igual</b>, <b>Negociar</b> (vuelves a pasar por las cuatro pantallas y la hermandad responde al momento; si dice que no, el contrato termina) o <b>No renovar</b>. Si no contestas, se renueva con las mismas condiciones a las 00:00.</p>
+    <h3>Nuevo: refuerzos obligatorios</h3><p>Las procesiones de 10 horas o más en la calle (La Macarena, El Cerro, La Sed, San Pablo…) exigen refuerzos aunque la banda esté fresca: de 2 a 7 según las horas, a 25 € cada uno.</p>
+    <h3>Nuevo: blindaje y aportación</h3><p>El blindaje ahora se paga al firmar, y puedes hacer una aportación a patrimonio y bolsa de caridad que sube bastante el interés de la hermandad. Solo se paga si firmas.</p>
     <h3>Negociar con las hermandades</h3><p>Ofertar ya no es marcar extras: ahora negocias en cuatro pantallas.</p>
     <p><b>1. Duración:</b> de 1 a 4 años. Más años interesan más a la hermandad.<br><b>2. Precio:</b> del 80 % al 120 % del precio normal. Más barato, más interés.<br><b>3. Cláusulas:</b> subida anual del precio (sube cada año), marcha dedicada y blindaje.<br><b>4. Resumen:</b> firmas la propuesta.</p>
     <p>Arriba ves el <b>interés de la hermandad</b>: si eres la única banda, es tu probabilidad de ganar; si hay varias, gana la que tenga el indicador más alto. Ofertar ya no cuesta dinero, y en las hermandades libres verás si otra banda ya se ha ofrecido (sin saber las condiciones).</p>
     <h3>Marcha dedicada</h3><p>Al componer una marcha puedes dedicarla a una de tus hermandades. Si la hermandad te la pidió en el contrato (cláusula), cumples al componerla; si no la compones antes de que acabe, no te renovarán. Cuando suena en la procesión de esa hermandad, la satisfacción sube +2 la primera vez y +1 las siguientes.</p>
     <h3>Marchas sin repetir</h3><p>En cada procesión no puedes poner la misma marcha en dos huecos.</p>
     <h3>Importante</h3><p>Las ofertas hechas antes de la actualización pasan a ser de 1 año, precio normal y sin cláusulas. Si quieres cambiarlas, vuelve a ofertar a esa hermandad.</p></div><button class="b2" id="novok">Entendido</button>`); document.getElementById('novok').onclick = () => o.remove(); };
-  if (sem) { if (semP) semanaLista(); resumenOfertas(); } else resumenFin();
+  if (sem) { if (semP) semanaLista(); resumenOfertas(); } else { resumenFin(); renovPendientes(); }
   if (!sem) sb.rpc('rescates_info').then(({data: ri}) => { const el = document.getElementById('ratq'); if (!el || !ri || !ri.contra || !ri.contra.length) return; const L = ri.contra; el.style.cssText = 'border:2px solid #7a1020;background:#fff3f0'; el.hidden = false; el.innerHTML = `<h2 style="color:#7a1020">¡Quieren quitarte ${L.length === 1 ? 'un contrato' : 'contratos'}!</h2>` + L.map((a, i) => `<div class="fila"><div style="flex:1;min-width:0"><b style="display:block">${h(a.hermandad)}</b><small style="color:var(--gris)">${h((a.atacantes || []).join(', '))} · oferta ${eur(a.oferta_max)} · conservarlo: ${probDueno(a)} %</small></div><button class="of" data-dfi="${i}" style="width:auto;padding:0 14px;margin:0;height:40px">Defender</button></div>`).join('') + '<p class="nota" style="margin:6px 0 0">Se resuelve a las 00:00.</p>'; el.querySelectorAll('[data-dfi]').forEach(b => b.onclick = () => modalDefensa(L[+b.dataset.dfi])); });
   const [rc, rn] = await Promise.all([sb.from('contratos').select('anios,hermandades(nombre,jornada)').eq('banda_id', B.id), sb.from('noticias').select('id,temporada,texto,creada,categoria').order('id', {ascending: false}).limit(3)]);
   const cs = (rc.data || []).sort((x, y) => JORN.indexOf(x.hermandades.jornada) - JORN.indexOf(y.hermandades.jornada)), ns = rn.data || [];
@@ -712,7 +715,7 @@ function tarjeta(x, e, p) {
   else {
     const mot = [B.nivel < x.nivel_min ? 'nivel' : '', c < x.compat_min ? 'compatibilidad' : ''].filter(Boolean).join(' y ');
     let acc;
-    if (e === 'm') acc = `<div class="est l">Contrato tuyo. Quedan ${ct.anios} ${ct.anios === 1 ? 'año' : 'años'}.${blind(ct) ? ' Blindado: nadie puede rescatarlo hasta la temporada ' + (ct.blindado_hasta + 1) + '.' : ''}${ct.pago_pct !== 100 || ct.subida_pct ? ` Cobras el ${ct.pago_pct} % del precio${ct.subida_pct ? ', con subida de +' + ct.subida_pct + ' % cada año' : ''}.` : ''}${ct.dedicada ? (DEDH.has(x.id) ? ' Cláusula de marcha dedicada: cumplida.' : ` <b>Cláusula pendiente:</b> compón una marcha de corte ${(x.pct_funebre || 0) >= 50 ? 'fúnebre' : 'alegre'} dedicada a esta hermandad o no te renovarán.`) : ''}</div>${E.fase === 'ensayo' ? `<button class="of2" data-rc="${x.id}">Rescindir contrato</button>` : ''}`;
+    if (e === 'm') acc = `<div class="est l">Contrato tuyo. ${ct.renovacion ? '<b>Renovación ' + (ct.renovacion === 'renovar' ? 'elegida' : ct.renovacion === 'no_renovar' ? 'rechazada por ti' : 'pendiente') + ':</b> se decide en Inicio.' : 'Quedan ' + ct.anios + (ct.anios === 1 ? ' año' : ' años') + '.'}${blind(ct) ? ' Blindado: nadie puede rescatarlo hasta la temporada ' + (ct.blindado_hasta + 1) + '.' : ''}${ct.pago_pct !== 100 || ct.subida_pct ? ` Cobras el ${ct.pago_pct} % del precio${ct.subida_pct ? ', con subida de +' + ct.subida_pct + ' % cada año' : ''}.` : ''}${ct.dedicada ? (DEDH.has(x.id) ? ' Cláusula de marcha dedicada: cumplida.' : ` <b>Cláusula pendiente:</b> compón una marcha de corte ${(x.pct_funebre || 0) >= 50 ? 'fúnebre' : 'alegre'} dedicada a esta hermandad o no te renovarán.`) : ''}</div>${E.fase === 'ensayo' ? `<button class="of2" data-rc="${x.id}">Rescindir contrato</button>` : ''}`;
     else if (e === 'r') acc = razonR(x) ? `<div class="est">${razonR(x)}</div>` : `<button class="of" data-rs="${x.id}">Rescatar contrato</button>`;
     else if (e === 'o') acc = `<div class="est l">Oferta presentada: se resuelve a las 00:00.</div><button class="of2" data-r="${of.id}">Retirar oferta</button>`;
     else if (e === 'l') acc = E.fase !== 'ensayo' ? '<div class="est">Las ofertas se presentan en el día de ensayo.</div>' : MYJ.has(x.jornada) ? '<div class="est">Ya tienes un contrato ese día.</div>' : OFJ.has(x.jornada) ? '<div class="est">Ya tienes otra oferta ese día.</div>' : `<button class="of" data-h="${x.id}">Presentar oferta</button>`;
@@ -725,8 +728,10 @@ function tarjeta(x, e, p) {
   return `<section class="hc"><div class="hh"><h2>${h(x.nombre)}</h2><span class="pill p2">${h(x.categoria || '')}</span></div>${cuerpo}</section>`;
 }
 
-function modalOferta(x) {
-  const N = {p: 1, anios: 2, precio: 100, subida: 0, ded: false, bli: false, ind: null};
+function modalOferta(x, ct) {
+  const N = ct ? {p: 1, anios: ct.duracion || 2, precio: ct.pago_pct || 100, subida: ct.subida_pct || 0, ded: !!ct.dedicada, bli: false, don: 0, ind: null, coste: 0}
+    : {p: 1, anios: 2, precio: 100, subida: 0, ded: false, bli: false, don: 0, ind: null, coste: 0};
+  if (ct) { N.precio = Math.min(120, Math.max(80, Math.round(N.precio / 5) * 5)); N.subida = Math.min(8, N.subida - N.subida % 2); }
   const pagoB = pagoDe(x, B.nivel), corte = (x.pct_funebre || 0) >= 50 ? 'fúnebre' : 'alegre', nomH = x.nombre.replace(/ \([^()]*\)$/, '');
   const e = ov('');
   let tk = 0;
@@ -735,13 +740,13 @@ function modalOferta(x) {
     return `<div style="width:100%;max-width:420px;background:rgba(255,255,255,.14);border-radius:14px;padding:12px 14px;text-align:left;margin-top:10px">
     <div style="display:flex;justify-content:space-between"><b>Interés de la hermandad</b><b>${v === null ? '…' : v + ' %'}</b></div>
     <div style="height:12px;border-radius:8px;background:rgba(255,255,255,.25);margin:6px 0"><div style="height:12px;border-radius:8px;width:${v === null ? 0 : v}%;background:${col};transition:width .25s"></div></div>
-    <small>Si nadie más se presenta, es tu probabilidad de ganar. Si se presentan varias bandas, gana la que tenga el indicador más alto.</small></div>`;
+    <small>${ct ? 'Es la probabilidad de que la hermandad acepte tu propuesta. Si no la acepta, el contrato termina.' : 'Si nadie más se presenta, es tu probabilidad de ganar. Si se presentan varias bandas, gana la que tenga el indicador más alto.'}</small>${N.coste ? `<br><small><b>Coste si se firma: ${eur(N.coste)}</b> (tienes ${eur(B.dinero)})</small>` : ''}</div>`;
   };
   const pedir = async () => {
     const k = ++tk;
-    const {data, error} = await sb.rpc('indicador_oferta', {p_h: x.id, p_anios: N.anios, p_precio: N.precio, p_subida: N.subida, p_dedicada: N.ded, p_blindaje: N.bli});
-    if (k !== tk || error) return;
-    N.ind = data; const w = e.querySelector('#indw'); if (w) w.innerHTML = indHtml();
+    const {data, error} = await sb.rpc('simular_oferta', {p_h: x.id, p_anios: N.anios, p_precio: N.precio, p_subida: N.subida, p_dedicada: N.ded, p_blindaje: N.bli, p_don: N.don});
+    if (k !== tk || error || !data) return;
+    N.ind = data.ind; N.coste = data.coste; const w = e.querySelector('#indw'); if (w) w.innerHTML = indHtml();
   };
   const chips = (arr, sel, att, fmt) => `<div class="bt" style="flex-wrap:wrap;justify-content:center;gap:6px">${arr.map(v => `<button class="seg ${v === sel ? 'on' : ''}" data-${att}="${v}" style="min-height:44px;min-width:64px">${fmt(v)}</button>`).join('')}</div>`;
   const pintar = () => {
@@ -757,16 +762,19 @@ function modalOferta(x) {
       <div style="width:100%;max-width:420px;text-align:left"><b>Subida anual del precio</b><br><small>Sube el precio cada año de contrato. A la hermandad le gusta menos cuanto mayor sea.</small></div>
       ${chips([0, 2, 4, 6, 8], N.subida, 'su', v => v === 0 ? 'Sin subida' : '+' + v + ' %')}
       <label class="b3 opt" style="margin-top:12px"><input type="checkbox" id="cded" ${N.ded ? 'checked' : ''}><span><b>Marcha dedicada</b><br><small>Te comprometes a componer una marcha de corte ${corte} dedicada a ${h(nomH)} durante el contrato. Si no la compones, no te renovarán. A la hermandad le gusta.</small></span></label>
-      <label class="b3 opt"><input type="checkbox" id="cbli" ${N.bli ? 'checked' : ''}><span><b>Blindaje</b><br><small>Nadie podrá rescatarte este contrato mientras dure. A la hermandad le gusta menos.</small></span></label>`;
+      <label class="b3 opt"><input type="checkbox" id="cbli" ${N.bli ? 'checked' : ''}><span><b>Blindaje</b><br><small>Nadie podrá rescatarte este contrato mientras dure. Se paga al firmar y a la hermandad le gusta menos.</small></span></label>
+      <div style="width:100%;max-width:420px;text-align:left;margin-top:12px"><b>Aportación a patrimonio y bolsa de caridad</b><br><small>Un donativo al firmar. La hermandad lo agradece mucho: sube bastante su interés.</small></div>
+      ${chips([0, 1, 2, 3], N.don, 'dn', v => v === 0 ? 'Ninguna' : v === 1 ? 'Pequeña' : v === 2 ? 'Media' : 'Grande')}`;
     else cuerpo = `<p>Resumen de tu propuesta</p><div style="width:100%;max-width:420px;text-align:left;background:rgba(255,255,255,.14);border-radius:14px;padding:14px;line-height:1.6">
       <b>Hermandad:</b> ${h(x.nombre)}<br><b>Duración:</b> ${N.anios} ${N.anios === 1 ? 'año' : 'años'}<br><b>Precio:</b> ${eur(Math.round(pagoB * N.precio / 100 / 5) * 5)} por procesión (${N.precio} %)<br>
-      <b>Subida anual:</b> ${N.subida ? '+' + N.subida + ' % cada año' : 'ninguna'}<br><b>Marcha dedicada:</b> ${N.ded ? 'sí, de corte ' + corte : 'no'}<br><b>Blindaje:</b> ${N.bli ? 'sí' : 'no'}</div>
-      <small style="display:block;margin-top:8px">No cuesta dinero. Mañana a las 00:00 la hermandad decide.</small>`;
+      <b>Subida anual:</b> ${N.subida ? '+' + N.subida + ' % cada año' : 'ninguna'}<br><b>Marcha dedicada:</b> ${N.ded ? 'sí, de corte ' + corte : 'no'}<br><b>Blindaje:</b> ${N.bli ? 'sí' : 'no'}<br><b>Aportación:</b> ${['ninguna', 'pequeña', 'media', 'grande'][N.don]}</div>
+      <small style="display:block;margin-top:8px">${N.coste ? 'Solo pagas ' + eur(N.coste) + ' (blindaje y aportación) si la hermandad acepta. ' : 'No cuesta dinero. '}${ct ? 'La hermandad responde al momento.' : 'Mañana a las 00:00 la hermandad decide.'}</small>`;
     e.innerHTML = `<h2>${h(x.nombre)}</h2><small>Paso ${N.p} de 4</small>${cuerpo}<div id="indw">${indHtml()}</div>
-      <button class="b2" id="sig" style="margin-top:12px">${N.p === 4 ? 'Firmar propuesta' : 'Siguiente'}</button>
+      <button class="b2" id="sig" style="margin-top:12px">${N.p === 4 ? (ct ? 'Enviar propuesta de renovación' : 'Firmar propuesta') : 'Siguiente'}</button>
       <button class="b3" id="atr" style="text-align:center">${N.p === 1 ? 'Cancelar' : 'Atrás'}</button>`;
     e.querySelectorAll('[data-an]').forEach(b => b.onclick = () => { N.anios = +b.dataset.an; pintar(); });
     e.querySelectorAll('[data-su]').forEach(b => b.onclick = () => { N.subida = +b.dataset.su; pintar(); });
+    e.querySelectorAll('[data-dn]').forEach(b => b.onclick = () => { N.don = +b.dataset.dn; pintar(); });
     const pr = e.querySelector('#pr'); if (pr) pr.oninput = () => { N.precio = +pr.value; e.querySelector('#peu').textContent = eur(Math.round(pagoB * N.precio / 100 / 5) * 5); e.querySelector('#ppc').textContent = N.precio + ' %'; pedir(); };
     const cd = e.querySelector('#cded'); if (cd) cd.onchange = () => { N.ded = cd.checked; pintar(); };
     const cb = e.querySelector('#cbli'); if (cb) cb.onchange = () => { N.bli = cb.checked; pintar(); };
@@ -774,7 +782,16 @@ function modalOferta(x) {
     document.getElementById('sig').onclick = async () => {
       if (N.p < 4) { N.p++; pintar(); return; }
       document.getElementById('sig').disabled = true;
-      const {error} = await sb.rpc('presentar_oferta', {p_h: x.id, p_anios: N.anios, p_precio: N.precio, p_subida: N.subida, p_dedicada: N.ded, p_blindaje: N.bli});
+      const par = {p_h: x.id, p_anios: N.anios, p_precio: N.precio, p_subida: N.subida, p_dedicada: N.ded, p_blindaje: N.bli, p_don: N.don};
+      if (ct) {
+        const {data, error} = await sb.rpc('renegociar_contrato', par);
+        e.remove();
+        if (error) return aviso(error.message);
+        ov(`<h2>${data.ok ? 'La hermandad acepta' : 'La hermandad rechaza'}</h2><p>${data.ok ? `${h(x.nombre)} renueva con las nuevas condiciones.` : `${h(x.nombre)} no acepta la propuesta y el contrato termina. La hermandad queda libre.`}</p><button class="b2" id="rok">Continuar</button>`);
+        document.getElementById('rok').onclick = () => { document.getElementById('ov').remove(); init(); };
+        return;
+      }
+      const {error} = await sb.rpc('presentar_oferta', par);
       e.remove();
       if (error) return aviso(error.message);
       pContratos();
@@ -792,7 +809,7 @@ async function pContratos() {
     if (error) return aviso(error.message);
     H = data;
   }
-  const [rc, ro, rr, rf_, rm_] = await Promise.all([sb.from('contratos').select('hermandad_id,banda_id,anios,blindado_hasta,pago_pct,subida_pct,dedicada,bandas(nombre)'), sb.from('ofertas').select('id,hermandad_id,prioridad,anios,precio_pct,subida_pct,dedicada,blindaje'), sb.rpc('rescates_info'), sb.rpc('hermandades_ofertadas'), sb.from('marchas').select('dedicada_h').eq('propia_de', B.id).not('dedicada_h', 'is', null)]);
+  const [rc, ro, rr, rf_, rm_] = await Promise.all([sb.from('contratos').select('hermandad_id,banda_id,anios,blindado_hasta,pago_pct,subida_pct,dedicada,renovacion,bandas(nombre)'), sb.from('ofertas').select('id,hermandad_id,prioridad,anios,precio_pct,subida_pct,dedicada,blindaje,donativo'), sb.rpc('rescates_info'), sb.rpc('hermandades_ofertadas'), sb.from('marchas').select('dedicada_h').eq('propia_de', B.id).not('dedicada_h', 'is', null)]);
   DEDH = new Set(((rm_ && rm_.data) || []).map(m => m.dedicada_h));
   OFTD = new Set((rf_ && !rf_.error && rf_.data) || []);
   RI = (rr.data && !rr.error) ? rr.data : {contra: [], mio: null, usado: false};
@@ -824,7 +841,7 @@ async function pContratos() {
   ${RI.mio ? `<section><h2>Tu rescate</h2><p class="nota" style="margin:0">Has intentado quitar <b>${h((H.find(x => x.id === RI.mio.hermandad_id) || {}).nombre || '')}</b>. Se resuelve a las 00:00. Oferta reservada: ${eur(RI.mio.oferta)}.</p></section>` : ''}
   ${ofs.length ? `<section><h2>Tus ofertas por orden de preferencia</h2>
   <p class="nota">Se resuelven de la primera a la última. ${libres < ofs.length ? `<b>Solo te caben ${libres} contrato${libres === 1 ? '' : 's'} más: si ganas más, se descartan las últimas de tu lista.</b>` : `Te caben ${libres} contrato${libres === 1 ? '' : 's'} más.`}</p>
-  ${ofs.map((o, i) => `<div class="fila"><span class="pill ${i < libres ? 'p2' : ''}" style="min-width:26px;text-align:center">${i + 1}</span><div style="flex:1"><b style="display:block">${h(nom(H.find(x => x.id === o.hermandad_id)))}</b><small style="color:var(--gris)">${H.find(x => x.id === o.hermandad_id).jornada}${H.find(x => x.id === o.hermandad_id).ciudad !== 'Sevilla' ? ' · ' + H.find(x => x.id === o.hermandad_id).ciudad : ''}${i >= libres ? ' · no cabe' : ''}<br>${o.anios} ${o.anios === 1 ? 'año' : 'años'} · ${o.precio_pct} % del precio${o.subida_pct ? ' · +' + o.subida_pct + ' %/año' : ''}${o.dedicada ? ' · marcha dedicada' : ''}${o.blindaje ? ' · blindaje' : ''}</small></div>
+  ${ofs.map((o, i) => `<div class="fila"><span class="pill ${i < libres ? 'p2' : ''}" style="min-width:26px;text-align:center">${i + 1}</span><div style="flex:1"><b style="display:block">${h(nom(H.find(x => x.id === o.hermandad_id)))}</b><small style="color:var(--gris)">${H.find(x => x.id === o.hermandad_id).jornada}${H.find(x => x.id === o.hermandad_id).ciudad !== 'Sevilla' ? ' · ' + H.find(x => x.id === o.hermandad_id).ciudad : ''}${i >= libres ? ' · no cabe' : ''}<br>${o.anios} ${o.anios === 1 ? 'año' : 'años'} · ${o.precio_pct} % del precio${o.subida_pct ? ' · +' + o.subida_pct + ' %/año' : ''}${o.dedicada ? ' · marcha dedicada' : ''}${o.blindaje ? ' · blindaje' : ''}${o.donativo ? ' · aportación ' + ['', 'pequeña', 'media', 'grande'][o.donativo] : ''}</small></div>
   <button data-u="${i}" aria-label="Subir" ${i === 0 ? 'disabled' : ''} style="width:44px;height:44px;border:0;border-radius:12px;background:#efe6f7;color:#2a1238;font:700 18px inherit;margin-left:6px">▲</button>
   <button data-d="${i}" aria-label="Bajar" ${i === ofs.length - 1 ? 'disabled' : ''} style="width:44px;height:44px;border:0;border-radius:12px;background:#efe6f7;color:#2a1238;font:700 18px inherit;margin-left:6px">▼</button></div>`).join('')}</section>` : ''}
   <h2 class="jh mio">Tus contratos actuales</h2>
@@ -870,6 +887,25 @@ const datosActuacion = (a, hm) => ({...a.detalle, decision: a.decision, llueve: 
   coste: a.coste, xp: a.xp, prestigio: a.prestigio, satisfaccion: a.satisfaccion, hid: a.hermandad_id, temp: a.temporada, sj: a.sat_jugado, retraso: a.retraso, auto: a.auto, hermandad: hm.nombre, jornada: hm.jornada,
   fuera: hm.ciudad !== 'Sevilla', ciudad: hm.ciudad, viaje: hm.ciudad !== 'Sevilla' ? ((a.detalle && a.detalle.viaje != null) ? a.detalle.viaje : (P.desplazamiento || 400)) : 0});
 
+async function renovPendientes() {
+  const el = document.getElementById('rpen'); if (!el || E.fase !== 'ensayo') return;
+  const {data: cs} = await sb.from('contratos').select('hermandad_id,duracion,pago_pct,subida_pct,dedicada,anios,renovacion').eq('banda_id', B.id).in('renovacion', ['pendiente', 'renovar', 'no_renovar']);
+  if (!cs || !cs.length || !document.getElementById('rpen')) return;
+  const {data: hs} = await sb.from('hermandades').select('id,nombre,jornada,categoria,nivel_min,compat_min,silencio,pct_funebre,dificultad,hora_salida,hora_recogida,ciudad').in('id', cs.map(c => c.hermandad_id));
+  el.hidden = false;
+  const cond = c => `${c.duracion || 2} ${(c.duracion || 2) === 1 ? 'año' : 'años'} · cobras el ${c.pago_pct} % del precio${c.subida_pct ? ' · +' + c.subida_pct + ' %/año' : ''}${c.dedicada ? ' · marcha dedicada' : ''}`;
+  const bloque = c => { const x = hs.find(y => y.id === c.hermandad_id), cab = `<b>${h(x.nombre)}</b> <small>· ${h(x.jornada)}</small><br><small>Condiciones actuales: ${cond(c)}</small>`;
+    if (c.renovacion === 'renovar') return `<div class="avo" style="margin-top:10px;border-left:5px solid #14532d">${cab}<br><b style="color:#14532d">✓ Has elegido renovar igual.</b><br><small>Se hará oficial a las 00:00. Hasta entonces puedes cambiar de opinión.</small><button class="of2" data-rd="${x.id}" style="margin:8px 0 0">Cambiar elección</button></div>`;
+    if (c.renovacion === 'no_renovar') return `<div class="avo" style="margin-top:10px;border-left:5px solid #7a1020">${cab}<br><b style="color:#7a1020">✗ Has elegido no renovar.</b><br><small>La hermandad quedará libre a las 00:00. Hasta entonces puedes cambiar de opinión.</small><button class="of2" data-rd="${x.id}" style="margin:8px 0 0">Cambiar elección</button></div>`;
+    return `<div class="avo" style="margin-top:10px">${cab}
+    <div style="display:flex;gap:8px;margin-top:8px;flex-wrap:wrap"><button class="of" data-rr="${x.id}" style="flex:1;min-width:120px;margin:0">Renovar igual</button><button class="of2" data-rn="${x.id}" style="flex:1;min-width:120px;margin:0">Negociar</button><button class="of2" data-rx="${x.id}" style="flex:1;min-width:120px;margin:0;color:#8a1c10">No renovar</button></div></div>`; };
+  el.innerHTML = `<h2>Renovaciones por decidir</h2><p class="nota" style="margin:0">Estas hermandades quieren renovarte. Puedes elegir hoy y cambiar de opinión hasta las 00:00. Si no eliges, se renueva con las mismas condiciones. <b>Negociar</b> es definitivo: la hermandad responde al momento.</p>${cs.map(bloque).join('')}`;
+  const hecho2 = async (fn) => { const {error} = await fn(); if (error) return aviso(error.message); init(); };
+  el.querySelectorAll('[data-rr]').forEach(b => b.onclick = () => hecho2(() => sb.rpc('decidir_renovacion', {p_h: +b.dataset.rr, p_accion: 'renovar'})));
+  el.querySelectorAll('[data-rx]').forEach(b => b.onclick = () => hecho2(() => sb.rpc('decidir_renovacion', {p_h: +b.dataset.rx, p_accion: 'no_renovar'})));
+  el.querySelectorAll('[data-rd]').forEach(b => b.onclick = () => hecho2(() => sb.rpc('decidir_renovacion', {p_h: +b.dataset.rd, p_accion: 'deshacer'})));
+  el.querySelectorAll('[data-rn]').forEach(b => b.onclick = () => modalOferta(hs.find(y => y.id === +b.dataset.rn), cs.find(c => c.hermandad_id === +b.dataset.rn)));
+}
 async function resumenFin() {
   const el = document.getElementById('rfin'); if (!el || E.fase !== 'ensayo' || E.temporada < 2) return;
   const {data} = await sb.from('resultados').select('tipo,hermandad,jornada,motivo').eq('banda_id', B.id).eq('temporada', E.temporada - 1).in('tipo', ['renovada', 'no_renovada']).order('id');
@@ -879,7 +915,7 @@ async function resumenFin() {
   el.hidden = false;
   el.innerHTML = `<h2>Así acabó la temporada</h2><p class="nota" style="margin:0">Las juntas han decidido sobre los contratos que terminaban.</p>
   ${bl('Renovados', '#14532d', data.filter(x => x.tipo === 'renovada').map(x => ln(x, `Te renuevan ${h(x.motivo || '')}.`)))}
-  ${bl('No renovados', '#7a1020', data.filter(x => x.tipo === 'no_renovada').map(x => ln(x, x.motivo === 'clausula' ? 'No has cumplido la cláusula de la marcha dedicada: la hermandad queda libre. Puedes volver a ofertarle.' : 'La junta entrante no te renueva: la hermandad queda libre. Puedes volver a ofertarle.')))}
+  ${bl('No renovados', '#7a1020', data.filter(x => x.tipo === 'no_renovada').map(x => ln(x, x.motivo === 'clausula' ? 'No has cumplido la cláusula de la marcha dedicada: la hermandad queda libre. Puedes volver a ofertarle.' : x.motivo === 'decision' ? 'Decidiste no renovar: la hermandad queda libre.' : x.motivo === 'negociacion' ? 'La hermandad no aceptó tu propuesta de renovación: queda libre.' : 'La junta entrante no te renueva: la hermandad queda libre. Puedes volver a ofertarle.')))}
   ${data.some(x => x.tipo === 'no_renovada') ? '<button class="of2" id="rfv" style="margin-top:12px">Ver hermandades libres</button>' : ''}`;
   const bv = document.getElementById('rfv'); if (bv) bv.onclick = () => { tab = 'contratos'; SUB = null; vistaApp(); };
 }
@@ -942,6 +978,7 @@ async function previaJornada(c, prev) {
   const hs = t => t ? String(t).slice(0, 5) : '—';
   if (!CAT) { const {data: cm} = await sb.from('marchas').select('id,titulo,compositor,estilo,propia_de,dedicatoria').order('titulo'); CAT = cm || []; }
   const {data: pv} = await sb.rpc('previa_jornada', {p_h: c.hermandad_id});
+  const rmin = (pv && pv.ref_min) || 0, robl = (pv && pv.ref_precio_obl) || P.refuerzo_precio, costeRef = k => Math.min(k, rmin) * robl + Math.max(0, k - rmin) * P.refuerzo_precio; n = rmin;
   const ruta = (pv && pv.ruta) || [], tipo = (pv && pv.tipo) || 'Todas', cans = pv ? pv.cansancio : null;
   const rep_ = (B.repertorio || []).map(r => CAT.find(m => m.id === r.marcha_id)).filter(Boolean).sort((a, b) => a.titulo.localeCompare(b.titulo, 'es'));
   const fu = hm.ciudad !== 'Sevilla', vis = hm.jornada !== 'Vísperas' && !fu, cat = n_ => n_ === 'Catedral';
@@ -954,14 +991,14 @@ async function previaJornada(c, prev) {
   ${cnTxt}
   <div class="avo"><b>Marchas para los momentos clave</b><br><small>${ideal ? `Esta hermandad es ${tipo === 'Solemne' ? 'solemne: encajan mejor las marchas fúnebres' : 'de barrio: encajan mejor las alegres'} (✓). Una marcha que encaja da un pequeño extra y una que no, lo resta.` : 'Esta hermandad admite cualquier estilo. Elige las que prefieras.'}</small>
   ${slots.map(([t, calle], k) => cat(calle) ? `<div class="slot"><span><b>${t}</b><small>Catedral</small></span><small>La banda no toca aquí</small></div>` : `<div class="slot"><span><b>${t.replace(' 2', '')}</b><small>${h(calle || '')}</small></span><select data-s="${k}">${opts}</select></div>`).join('')}</div>
-  <div class="avo"><b>Refuerzos de última hora</b><br><small>${P.refuerzo_precio} € por músico. Ayudan a que suene mejor.</small>
+  <div class="avo"><b>Refuerzos de última hora</b><br>${rmin ? `<small><b>Obligatorio: ${rmin} refuerzos.</b> Esta procesión dura ${Math.round(horasDe(hm) * 10) / 10} horas en la calle y la banda necesita músicos que se vayan turnando. Los primeros ${rmin} cuestan ${robl} € cada uno (${eur(rmin * robl)} en total); los demás, ${P.refuerzo_precio} €.</small>` : `<small>${P.refuerzo_precio} € por músico. Ayudan a que suene mejor.</small>`}
   <div style="display:flex;align-items:center;justify-content:center;gap:16px;margin-top:10px"><button class="b3" id="rm" style="width:56px;text-align:center;padding:0;background:#4a2466;color:#fff;font-size:26px">−</button><b class="f" style="font-size:32px;color:#4a2466" id="rn">0</b><button class="b3" id="rp" style="width:56px;text-align:center;padding:0;background:#4a2466;color:#fff;font-size:26px">+</button></div>
   <p id="rc" style="margin-top:8px;text-align:center"></p></div>
   <button class="b2" id="go3">¡Que suene la banda!</button><button class="b3" id="no" style="text-align:center">Volver</button>`);
-  const pintar = () => { document.getElementById('rn').textContent = n; document.getElementById('rc').textContent = n * P.refuerzo_precio + ' € de ' + eur(B.dinero); };
+  const pintar = () => { document.getElementById('rn').textContent = n; document.getElementById('rc').textContent = costeRef(n) + ' € de ' + eur(B.dinero); const g = document.getElementById('go3'); if (g) g.disabled = costeRef(n) > B.dinero; };
   pintar();
-  document.getElementById('rm').onclick = () => { n = Math.max(0, n - 1); pintar(); };
-  document.getElementById('rp').onclick = () => { if (n < P.refuerzo_max && (n + 1) * P.refuerzo_precio <= B.dinero) n++; pintar(); };
+  document.getElementById('rm').onclick = () => { n = Math.max(rmin, n - 1); pintar(); };
+  document.getElementById('rp').onclick = () => { if (n < P.refuerzo_max && costeRef(n + 1) <= B.dinero) n++; pintar(); };
   document.getElementById('no').onclick = () => { e.remove(); init(); };
   const norep = () => { const sels = [...e.querySelectorAll('[data-s]')]; sels.forEach(a => [...a.options].forEach(o => { o.disabled = o.value !== '0' && sels.some(b => b !== a && b.value === o.value); })); };
   e.querySelectorAll('[data-s]').forEach(a => a.addEventListener('change', norep)); norep();
