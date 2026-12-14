@@ -348,7 +348,7 @@ function reglas(primera) {
     ['El calendario', ic2('<rect x="10" y="14" width="44" height="40" rx="5"/><path d="M10 26h44M22 8v10M42 8v10M22 36h6M36 36h6M22 46h6"/>'),
      `Los días se alternan: un día es de <b>ensayo</b> y el siguiente de <b>Semana Santa</b>. Cada pareja de días es una temporada.<br><br>El juego sigue su ritmo aunque no entres: al cierre de cada día (a las 00:00) se resuelve todo.`],
     ['Los ensayos', ic2('<circle cx="32" cy="32" r="22"/><path d="M32 20v12l9 6"/>'),
-     `En los días de ensayo tienes <b>${P.acciones_dia || 6} acciones</b>. Cada ensayo gasta una y te pone a prueba con un minijuego: el pulso, la afinación, marcar el paso, repetir la frase, correr hacia el templo, tocar al compás o llevar la partitura al atril. A veces surge un imprevisto.<br><br>Ganas experiencia (xp) y subes de nivel. Cuanto más ensayes antes de la Semana Santa, mejor saldrá la actuación.`],
+     `En los días de ensayo tienes <b>${P.acciones_dia || 6} acciones</b>. Cada ensayo gasta una y te pone a prueba con un minijuego: el pulso, la afinación, marcar el paso, repetir la frase, correr hacia el templo, tocar al compás, llevar la partitura al atril o esquivar obstáculos en la calle estrecha.<br><br>Ganas experiencia (xp) y subes de nivel. Cuanto más ensayes antes de la Semana Santa, mejor saldrá la actuación.`],
     ['Los contratos', ic2('<path d="M18 6h22l10 10v42H18z"/><path d="M40 6v10h10M24 28h20M24 38h20M24 48h12"/>'),
      `Los días de ensayo presentas <b>ofertas</b> a las hermandades, hasta ${P.max_ofertas || 5} cada vez. Cada oferta es una negociación en cuatro pantallas (duración, precio, cláusulas y firma), no cuesta dinero, y puedes ordenarlas por prioridad. Si dos bandas se presentan a la misma hermandad, gana la que tenga mejor indicador. Cuántos contratos puedes tener a la vez depende de tu nivel: 3 al empezar y hasta 10 en los niveles más altos.<br><br>También hay hermandades de <b>otras ciudades</b> (Utrera, Écija, Carmona…): se consiguen igual y pagan lo mismo, pero cada jornada te cuesta ${eur(P.desplazamiento || 400)} de desplazamiento y allí no hay carrera oficial. Cuentan dentro de tu cupo.<br><br>Al cierre del día las hermandades eligen. Los contratos ganados se renuevan por años, y cada hermandad paga según su categoría.`],
     ['La Semana Santa', ic2('<path d="M20 44a10 10 0 010-20 14 14 0 0126-4 10 10 0 012 24z"/><path d="M24 52l-3 6M34 52l-3 6M44 52l-3 6"/>'),
@@ -1053,7 +1053,7 @@ function cronica(d, sig, S, alFinal) {
     const ove = ov(`<h2>${tit}</h2><p>${h(d.hermandad)} · ${d.jornada}</p>${cuerpo}${botones}`); pintaBanda(ove);
     const cerrar = () => { document.getElementById('ov').remove(); init(); };
     const ms = document.getElementById('msat');
-    if (ms) ms.onclick = () => { MODOS = {d, sig, S}; LIBRE = false; document.getElementById('ov').remove(); ctxA(); [pulso, afinacion, paso, frase, carrera, compas, partitura][Math.floor(Math.random() * 7)](); };
+    if (ms) ms.onclick = () => { MODOS = {d, sig, S}; LIBRE = false; document.getElementById('ov').remove(); ctxA(); [pulso, afinacion, paso, frase, carrera, compas, partitura, calle][Math.floor(Math.random() * 8)](); };
     if (!ultimo) document.getElementById('sig').onclick = () => { i++; pintar(); };
     else {
       document.getElementById('cl2').onclick = cerrar;
@@ -1183,8 +1183,8 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
 let LIBRE = false, RKSEL = 'general';
 function pLibre() {
   const v = document.getElementById('vista');
-  const RK = ['general', 'pulso', 'afinacion', 'paso', 'frase', 'carrera', 'compas', 'partitura'], RN_ = ['General', 'El pulso', 'Afinación', 'Marcar el paso', 'Repetir la frase', 'Al templo', 'Al compás', 'Partitura'];
-  const J = [['El pulso', 'Toca el bombo justo cuando el aro llegue al círculo.', pulso], ['Afinación', 'Para la aguja en la zona verde, ronda a ronda.', afinacion], ['Marcar el paso', 'Toca el pie que se ilumina, izquierdo o derecho.', paso], ['Repetir la frase', 'Escucha la frase y repítela en el mismo orden.', frase], ['A toda prisa al templo', 'Corre bajo la lluvia, salta y agáchate hasta llegar a la iglesia.', carrera], ['Al compás de la marcha', 'Toca el instrumento de cada carril cuando la nota llegue a la línea.', compas], ['La partitura al viento', 'Pasa la partitura por los huecos entre ramas y balcones hasta el atril.', partitura]];
+  const RK = ['general', 'pulso', 'afinacion', 'paso', 'frase', 'carrera', 'compas', 'partitura', 'calle'], RN_ = ['General', 'El pulso', 'Afinación', 'Marcar el paso', 'Repetir la frase', 'Al templo', 'Al compás', 'Partitura', 'La calle estrecha'];
+  const J = [['El pulso', 'Toca el bombo justo cuando el aro llegue al círculo.', pulso], ['Afinación', 'Para la aguja en la zona verde, ronda a ronda.', afinacion], ['Marcar el paso', 'Toca el pie que se ilumina, izquierdo o derecho.', paso], ['Repetir la frase', 'Escucha la frase y repítela en el mismo orden.', frase], ['A toda prisa al templo', 'Corre bajo la lluvia, salta y agáchate hasta llegar a la iglesia.', carrera], ['Al compás de la marcha', 'Toca el instrumento de cada carril cuando la nota llegue a la línea.', compas], ['La partitura al viento', 'Pasa la partitura por los huecos entre ramas y balcones hasta el atril.', partitura], ['La calle estrecha', 'Cambia de carril para esquivar farolas, gente, vallas y nazarenos.', calle]];
   v.innerHTML = `<section><h2>Juegos</h2><p class="nota" style="margin:0">Juega a los minijuegos del ensayo cuando quieras y las veces que quieras. Aquí no se gana experiencia ni se gastan acciones: es solo para practicar o pasar el rato. Está disponible tanto en ensayo como en Semana Santa.</p></section>
   <section>${J.map(([t, d], i) => `<div class="fila"><div style="flex:1;min-width:0"><b style="display:block">${t}</b><small style="color:var(--gris)">${d}</small></div><button class="of" data-j="${i}" style="width:auto;padding:0 16px;margin:0;height:40px">Jugar</button></div>`).join('')}</section>
   <section><h2>Ranking</h2><p class="nota" style="margin:0 0 8px">Mejor puntuación de cada director. General = suma de las mejores de cada juego.</p><div id="rkc" style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px">${RK.map((k, i) => `<button class="${k === RKSEL ? 'of' : 'b2'}" data-rk="${k}" style="width:auto;padding:0 12px;margin:0;height:34px">${RN_[i]}</button>`).join('')}</div><div id="rkl"><p class="nota">Cargando…</p></div></section>`;
@@ -1198,11 +1198,86 @@ async function ensayar() {
   if (!ensOK()) return aviso('Hoy es día de Semana Santa.');
   if (B.acciones < 1) return aviso('No te quedan acciones hoy.');
   ctxA();
-  if (!IMP) { const {data} = await sb.from('imprevistos').select('*').order('id'); IMP = data || []; }
-  if (IMP.length && Math.random() < 0.3) return imprevisto(IMP[Math.floor(Math.random() * IMP.length)]);
-  [pulso, afinacion, paso, frase, carrera, compas, partitura][Math.floor(Math.random() * 7)]();
+  [pulso, afinacion, paso, frase, carrera, compas, partitura, calle][Math.floor(Math.random() * 8)]();
 }
 
+
+// ---- 8. La calle estrecha (esquivar)
+function calle() {
+  JUEGO = 'calle';
+  const W = 360, H = 430, X0 = 50, LW = 87, BY = H - 78, L = 11000;
+  const U = Object.assign({}, UDEF, B.uniforme || {});
+  const cx = i => X0 + LW * i + LW / 2;
+  let vivo = true, raf = 0, last = 0, t = 0, dist = 0, vidas = 3, esq = 0, lane = 1, bx = cx(1), fase = 'corre', finT = 0, inv = 0, proximo = 330;
+  const obs = [];
+  const enviar = hecho(() => { vivo = false; cancelAnimationFrame(raf); window.removeEventListener('keydown', kd); });
+  const e = mjShell('La calle estrecha', 'La banda avanza por una calle estrecha. Cambia de carril para esquivar farolas, gente, vallas y nazarenos. Tienes tres vidas.',
+    `<div class="stg" style="height:430px;padding:0"><canvas id="cv" width="${W * 2}" height="${H * 2}" style="width:100%;height:100%;display:block;touch-action:none"></canvas></div>
+    <div class="mjb" style="margin-top:8px"><button class="of" id="bl" style="height:64px;margin:0">◀ Izquierda</button><button class="of" id="br" style="height:64px;margin:0">Derecha ▶</button></div>`,
+    () => enviar(30));
+  const cv = document.getElementById('cv'), c = cv.getContext('2d'); c.scale(2, 2);
+  const mueve = d => { if (fase === 'corre') { lane = Math.max(0, Math.min(2, lane + d)); snd('tic'); } };
+  const kd = ev => { if (ev.code === 'ArrowLeft' || ev.code === 'KeyA') { ev.preventDefault(); mueve(-1); } if (ev.code === 'ArrowRight' || ev.code === 'KeyD') { ev.preventDefault(); mueve(1); } };
+  window.addEventListener('keydown', kd);
+  document.getElementById('bl').onpointerdown = () => mueve(-1);
+  document.getElementById('br').onpointerdown = () => mueve(1);
+  let sx = null;
+  cv.onpointerdown = ev => { sx = ev.clientX; const r = cv.getBoundingClientRect(); if (ev.clientX - r.left < r.width / 2) mueve(-1); else mueve(1); };
+  const velo = () => 175 + 2.4 * t;
+  const TIPOS = ['farola', 'gente', 'valla'];
+  const genera = () => {
+    while (proximo < dist + 700 && proximo < L - 700) {
+      if (Math.random() < 0.22) { const l0 = Math.random() < 0.5 ? 0 : 1; obs.push({d: proximo, n: 'nazarenos', l: l0, w: LW * 2 - 14, h: 46}); }
+      else { const libre = Math.floor(Math.random() * 3), mask = [0, 1, 2].filter(i => i !== libre); const dos = Math.random() < 0.5; (dos ? mask : [mask[Math.floor(Math.random() * 2)]]).forEach(l => obs.push({d: proximo, n: TIPOS[Math.floor(Math.random() * 3)], l, w: 62, h: 30})); }
+      proximo += velo() * 0.8 + 80 + Math.random() * 140;
+    }
+  };
+  const yDe = o => BY - (o.d - dist);
+  const puntuacion = () => Math.round(Math.min(100, Math.min(1, dist / L) * 80 + Math.min(20, esq * 0.6)));
+  const casa = (x, y, izq) => { c.fillStyle = '#f2e6d0'; c.fillRect(x, y, 44, 106); c.fillStyle = '#d8c4a0'; c.fillRect(izq ? x + 38 : x, y, 6, 106); c.fillStyle = '#7a4a2a'; c.fillRect(x + 8, y + 28, 24, 30); c.fillStyle = '#4b7a3a'; c.fillRect(izq ? x + 30 : x + 2, y + 62, 12, 8); c.fillStyle = '#d6246e'; c.fillRect(izq ? x + 32 : x + 4, y + 59, 8, 4); };
+  const fondo = () => {
+    c.fillStyle = '#241033'; c.fillRect(0, 0, W, H); c.fillStyle = '#b9a88e'; c.fillRect(X0, 0, LW * 3, H);
+    c.fillStyle = '#a69477'; const off = dist % 40; for (let y = -off; y < H; y += 40) { c.fillRect(X0, y, LW * 3, 2); }
+    c.fillStyle = 'rgba(255,255,255,.35)'; for (let i = 1; i < 3; i++) { for (let y = -(dist % 60); y < H; y += 60) c.fillRect(X0 + LW * i - 1, y, 2, 30); }
+    const o2 = dist % 110; for (let y = -110 - 0 - o2; y < H; y += 110) { casa(2, y, true); casa(W - 46, y, false); }
+    c.fillStyle = '#8c7a5a'; c.fillRect(X0 - 4, 0, 4, H); c.fillRect(X0 + LW * 3, 0, 4, H);
+  };
+  const obstaculo = o => {
+    const x = cx(o.l), y = yDe(o); if (y < -70 || y > H + 50) return;
+    if (o.n === 'farola') { c.fillStyle = '#2b2b33'; c.beginPath(); c.arc(x, y, 12, 0, 7); c.fill(); c.fillStyle = '#f4d98c'; c.beginPath(); c.arc(x, y, 6, 0, 7); c.fill(); c.strokeStyle = '#2b2b33'; c.lineWidth = 3; c.beginPath(); c.moveTo(x - 24, y); c.lineTo(x + 24, y); c.stroke(); }
+    else if (o.n === 'gente') { for (let k = -1; k <= 1; k++) { c.fillStyle = ['#2b6cb0', '#c05621', '#2f855a'][k + 1]; c.beginPath(); c.ellipse(x + k * 18, y + (k === 0 ? -4 : 4), 9, 6, 0, 0, 7); c.fill(); c.fillStyle = '#e6c29a'; c.beginPath(); c.arc(x + k * 18, y + (k === 0 ? -4 : 4), 5, 0, 7); c.fill(); } }
+    else if (o.n === 'valla') { c.fillStyle = '#facc15'; c.fillRect(x - 31, y - 8, 62, 16); c.fillStyle = '#1b1b1f'; for (let k = 0; k < 5; k++) c.fillRect(x - 31 + 4 + k * 13, y - 8, 6, 16); c.fillStyle = '#f97316'; c.beginPath(); c.arc(x - 28, y - 12, 4, 0, 7); c.arc(x + 28, y - 12, 4, 0, 7); c.fill(); }
+    else { const xx = X0 + LW * o.l + 7; c.fillStyle = '#3b1a5e'; c.fillRect(xx, y - 23, o.w, 46); c.fillStyle = '#5a2c85'; for (let k = 0; k < 6; k++) { c.beginPath(); c.arc(xx + 14 + k * ((o.w - 28) / 5), y - 8, 9, Math.PI, 0); c.fill(); c.beginPath(); c.arc(xx + 14 + k * ((o.w - 28) / 5), y + 12, 9, Math.PI, 0); c.fill(); } c.fillStyle = '#f4d98c'; for (let k = 0; k < 4; k++) c.fillRect(xx + 12 + k * ((o.w - 24) / 3), y - 2, 3, 8); }
+  };
+  const banda = () => {
+    if (inv > 0 && Math.floor(inv * 12) % 2) return;
+    for (let r = 0; r < 3; r++) for (let k = 0; k < 2; k++) { const x = bx - 14 + k * 28, y = BY - 26 + r * 24;
+      c.fillStyle = U.chaqueta; c.beginPath(); c.ellipse(x, y + 3, 11, 7, 0, 0, 7); c.fill();
+      c.fillStyle = '#e6c29a'; c.beginPath(); c.arc(x, y, 6, 0, 7); c.fill();
+      c.fillStyle = U.gorra || U.chaqueta; c.beginPath(); c.arc(x, y - 1, 6, Math.PI, 0); c.fill(); c.fillStyle = '#e8c34a'; c.fillRect(x - 2, y - 7, 4, 2); }
+  };
+  const pinta = () => {
+    fondo(); obs.forEach(obstaculo); banda();
+    c.fillStyle = '#0006'; c.fillRect(14, 10, 332, 10); c.fillStyle = '#e8c34a'; c.fillRect(14, 10, 332 * Math.min(1, dist / L), 10);
+    c.fillStyle = '#fff'; c.font = '700 14px Manrope,sans-serif'; c.textAlign = 'left'; c.fillText('♥'.repeat(vidas) + '♡'.repeat(3 - vidas), 14, 40); c.textAlign = 'right'; c.fillText('Esquivados: ' + esq, 346, 40);
+    if (fase !== 'corre') { c.textAlign = 'center'; c.font = '700 22px Manrope,sans-serif'; c.fillStyle = '#000a'; c.fillRect(30, 170, 300, 56); c.fillStyle = '#f4d98c'; c.fillText(fase === 'llega' ? '¡Llegáis a la plaza!' : 'Os cortan el paso', 180, 206); }
+  };
+  const tick = ts => {
+    if (!vivo) return;
+    const dt = Math.min(0.033, (ts - (last || ts)) / 1000); last = ts;
+    if (fase === 'corre') {
+      t += dt; dist += velo() * dt; genera(); inv = Math.max(0, inv - dt);
+      const objx = cx(lane); bx += Math.sign(objx - bx) * Math.min(Math.abs(objx - bx), 900 * dt);
+      for (let i = obs.length - 1; i >= 0; i--) { const o = obs[i], y = yDe(o);
+        const ox = o.n === 'nazarenos' ? X0 + LW * o.l + 7 + o.w / 2 : cx(o.l), ow = o.n === 'nazarenos' ? o.w : (o.n === 'farola' ? 30 : o.w);
+        if (inv <= 0 && Math.abs(y - BY) < (o.h / 2 + 30) && Math.abs(ox - bx) < ow / 2 + 22) { vidas--; inv = 1.3; snd('mal'); obs.splice(i, 1); if (vidas <= 0) { fase = 'cae'; finT = 1.6; } continue; }
+        if (y > H + 60) { obs.splice(i, 1); esq++; } }
+      if (dist >= L) { fase = 'llega'; finT = 1.6; snd('ok'); }
+    } else { finT -= dt; if (finT <= 0) { vivo = false; return enviar(puntuacion()); } }
+    pinta(); raf = requestAnimationFrame(tick);
+  };
+  raf = requestAnimationFrame(tick);
+}
 
 // ---- 5. A toda prisa al templo (corredor)
 function carrera() {
