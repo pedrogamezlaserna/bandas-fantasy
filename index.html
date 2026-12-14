@@ -79,6 +79,7 @@ button.link{background:none;color:var(--v2);text-decoration:underline;display:bl
 .of{width:100%;margin-top:12px;height:48px;background:var(--oro);color:var(--v)}
 .of2{width:100%;margin-top:8px;background:#efe6f7;color:var(--v)}
 .ov .avo{background:#f6efd9;color:var(--tinta);border:2px solid var(--oro);border-radius:14px;padding:14px;max-width:420px;text-align:left}
+.ov .clau{display:flex;align-items:flex-start;gap:12px;width:100%;max-width:420px;box-sizing:border-box;background:rgba(255,255,255,.14);border-radius:14px;padding:12px 14px;margin-top:10px;cursor:pointer;text-align:left;font-size:15px;line-height:1.4}.ov .clau .cbx{font-size:26px;line-height:1;flex:none;color:var(--oro)}.ov .clau .ctx{flex:1}
 .ov .opt{display:flex;align-items:center;gap:12px;cursor:pointer;margin:0;font-size:16px}
 .ov .opt input{width:24px;height:24px;padding:0;margin:0;flex:none;accent-color:var(--oro)}
 .ov .opt span:first-of-type{flex:1}.ov .opt .pill{flex:none;background:var(--oro2);color:var(--v)}
@@ -761,8 +762,8 @@ function modalOferta(x, ct) {
     else if (N.p === 3) cuerpo = `<p>Cláusulas</p>
       <div style="width:100%;max-width:420px;text-align:left"><b>Subida anual del precio</b><br><small>Sube el precio cada año de contrato. A la hermandad le gusta menos cuanto mayor sea.</small></div>
       ${chips([0, 2, 4, 6, 8], N.subida, 'su', v => v === 0 ? 'Sin subida' : '+' + v + ' %')}
-      <label class="b3 opt" style="margin-top:12px"><input type="checkbox" id="cded" ${N.ded ? 'checked' : ''}><span><b>Marcha dedicada</b><br><small>Te comprometes a componer una marcha de corte ${corte} dedicada a ${h(nomH)} durante el contrato. Si no la compones, no te renovarán. A la hermandad le gusta.</small></span></label>
-      <label class="b3 opt"><input type="checkbox" id="cbli" ${N.bli ? 'checked' : ''}><span><b>Blindaje</b><br><small>Nadie podrá rescatarte este contrato mientras dure. Se paga al firmar y a la hermandad le gusta menos.</small></span></label>
+      <div class="clau" id="cded" style="margin-top:12px"><span class="cbx">${N.ded ? '☑' : '☐'}</span><span class="ctx"><b>Marcha dedicada</b><br><small>Te comprometes a componer una marcha de corte ${corte} dedicada a ${h(nomH)} durante el contrato. Si no la compones, no te renovarán. A la hermandad le gusta.</small></span></div>
+      <div class="clau" id="cbli"><span class="cbx">${N.bli ? '☑' : '☐'}</span><span class="ctx"><b>Blindaje</b><br><small>Nadie podrá rescatarte este contrato mientras dure. Se paga al firmar y a la hermandad le gusta menos.</small></span></div>
       <div style="width:100%;max-width:420px;text-align:left;margin-top:12px"><b>Aportación a patrimonio y bolsa de caridad</b><br><small>Un donativo al firmar. La hermandad lo agradece mucho: sube bastante su interés.</small></div>
       ${chips([0, 1, 2, 3], N.don, 'dn', v => v === 0 ? 'Ninguna' : v === 1 ? 'Pequeña' : v === 2 ? 'Media' : 'Grande')}`;
     else cuerpo = `<p>Resumen de tu propuesta</p><div style="width:100%;max-width:420px;text-align:left;background:rgba(255,255,255,.14);border-radius:14px;padding:14px;line-height:1.6">
@@ -776,8 +777,8 @@ function modalOferta(x, ct) {
     e.querySelectorAll('[data-su]').forEach(b => b.onclick = () => { N.subida = +b.dataset.su; pintar(); });
     e.querySelectorAll('[data-dn]').forEach(b => b.onclick = () => { N.don = +b.dataset.dn; pintar(); });
     const pr = e.querySelector('#pr'); if (pr) pr.oninput = () => { N.precio = +pr.value; e.querySelector('#peu').textContent = eur(Math.round(pagoB * N.precio / 100 / 5) * 5); e.querySelector('#ppc').textContent = N.precio + ' %'; pedir(); };
-    const cd = e.querySelector('#cded'); if (cd) cd.onchange = () => { N.ded = cd.checked; pintar(); };
-    const cb = e.querySelector('#cbli'); if (cb) cb.onchange = () => { N.bli = cb.checked; pintar(); };
+    const cd = e.querySelector('#cded'); if (cd) cd.onclick = () => { N.ded = !N.ded; pintar(); };
+    const cb = e.querySelector('#cbli'); if (cb) cb.onclick = () => { N.bli = !N.bli; pintar(); };
     document.getElementById('atr').onclick = () => { if (N.p === 1) e.remove(); else { N.p--; pintar(); } };
     document.getElementById('sig').onclick = async () => {
       if (N.p < 4) { N.p++; pintar(); return; }
@@ -1879,7 +1880,7 @@ function pComponer() {
     const {data, error} = await sb.rpc('componer_marcha', {p_titulo: CF.titulo, p_compositor: CF.comp, p_estilo: CF.estilo, p_dedicatoria: CF.hd ? null : CF.ded, p_inversion: CF.inv, p_h: CF.hd ? +CF.hd : null});
     if (error) { g.disabled = false; return aviso(error.message); }
     const t = CF.titulo.trim(); CF = {titulo: '', comp: '', estilo: '', ded: '', inv: 'cuidada', hd: ''}; CAT = null;
-    ov(`<h2>¡Marcha compuesta!</h2><p>«${h(t)}» ya está en tu repertorio con una calidad de ${data.calidad} sobre 100. Todos verán la noticia del estreno.</p><button class="b2" id="ok">Continuar</button>`);
+    ov(`<h2>¡Marcha compuesta!</h2><p>«${h(t)}» ya está en tu repertorio con una calidad de ${data.calidad} sobre 100, y ganas ${data.xp || data.calidad} de experiencia. Todos verán la noticia del estreno.</p><button class="b2" id="ok">Continuar</button>`);
     document.getElementById('ok').onclick = () => { document.getElementById('ov').remove(); SUB = {v: 'montaje'}; MT = 'pro'; init(); };
   };
 }
