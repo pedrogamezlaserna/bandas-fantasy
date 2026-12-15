@@ -256,7 +256,7 @@ const nombreFinal = () => { const n = F.nombre.trim(), p = F.proc.trim(); return
 let FM = null, FMF = 'todas', FU = null;
 async function vistaCrear() {
   if (!CAT) {
-    const {data, error} = await sb.from('marchas').select('id,titulo,compositor,estilo,propia_de,dedicatoria,dedicada_h,dedicatoria_editada').order('titulo');
+    const {data, error} = await sb.from('marchas').select('id,titulo,compositor,estilo,propia_de,dedicatoria,dedicada_h,dedicatoria_editada,calidad').order('titulo');
     if (error) return aviso(error.message);
     CAT = data;
   }
@@ -977,7 +977,7 @@ async function previaJornada(c, prev) {
   const {data: bb} = await sb.from('bandas').select('dinero').eq('id', B.id).single(); if (bb) B.dinero = bb.dinero;
   const hm = c.hermandades; let n = 0;
   const hs = t => t ? String(t).slice(0, 5) : '—';
-  if (!CAT) { const {data: cm} = await sb.from('marchas').select('id,titulo,compositor,estilo,propia_de,dedicatoria,dedicada_h,dedicatoria_editada').order('titulo'); CAT = cm || []; }
+  if (!CAT) { const {data: cm} = await sb.from('marchas').select('id,titulo,compositor,estilo,propia_de,dedicatoria,dedicada_h,dedicatoria_editada,calidad').order('titulo'); CAT = cm || []; }
   const {data: pv} = await sb.rpc('previa_jornada', {p_h: c.hermandad_id});
   const rmin = (pv && pv.ref_min) || 0, robl = (pv && pv.ref_precio_obl) || P.refuerzo_precio, costeRef = k => Math.min(k, rmin) * robl + Math.max(0, k - rmin) * P.refuerzo_precio; n = rmin;
   const ruta = (pv && pv.ruta) || [], tipo = (pv && pv.tipo) || 'Todas', cans = pv ? pv.cansancio : null;
@@ -1864,7 +1864,7 @@ async function pMontaje() {
   const v = document.getElementById('vista');
   if (!CAT) {
     v.innerHTML = '<section><p class="nota">Cargando marchas…</p></section>';
-    const {data, error} = await sb.from('marchas').select('id,titulo,compositor,estilo,propia_de,dedicatoria,dedicada_h,dedicatoria_editada').order('titulo');
+    const {data, error} = await sb.from('marchas').select('id,titulo,compositor,estilo,propia_de,dedicatoria,dedicada_h,dedicatoria_editada,calidad').order('titulo');
     if (error) return aviso(error.message);
     CAT = data;
   }
@@ -1876,7 +1876,7 @@ async function pMontaje() {
     const tengo = mias.has(m.id), sel = MS.has(m.id);
     const btn = MT === 'montar' ? (tengo ? '<button class="mini off" disabled>Ya la tienes</button>' : `<button class="mini ${sel ? 'sel' : ''}" data-id="${m.id}">${sel ? 'Elegida' : 'Elegir'}</button>`) : `<button class="mini" data-q="${m.id}" style="background:#7a1020;color:#fff">Quitar</button>`;
     const ddb = m.propia_de && tengo && !m.dedicada_h && !m.dedicatoria_editada ? `<button class="mini" data-dd="${m.id}" style="margin-top:4px">Dedicar a una hermandad</button>` : '';
-    return `<div class="fila"><div style="flex:1;min-width:0"><b style="display:block">${h(m.titulo)}</b><small style="color:var(--gris)">${m.propia_de ? 'Propia' + (m.dedicatoria ? ' · ' + h(m.dedicatoria) : '') : h(m.compositor || '')}</small>${ddb ? '<br>' + ddb : ''}</div><span class="pill ${m.estilo === 'Fúnebre' ? 'p2' : ''}">${m.estilo}</span>${btn}</div>`;
+    return `<div class="fila"><div style="flex:1;min-width:0"><b style="display:block">${h(m.titulo)}</b><small style="color:var(--gris)">${m.propia_de ? 'Propia' + (m.dedicatoria ? ' · ' + h(m.dedicatoria) : '') + '<br>Compositor: ' + h(m.compositor || '—') + ' · Calidad: <b>' + (m.calidad != null ? m.calidad : '—') + '</b> sobre 100' : h(m.compositor || '')}</small>${ddb ? '<br>' + ddb : ''}</div><span class="pill ${m.estilo === 'Fúnebre' ? 'p2' : ''}">${m.estilo}</span>${btn}</div>`;
   };
   v.innerHTML = `<section style="background:linear-gradient(160deg,#2a1238,#4a2466);color:#fff"><div class="res"><div><span class="num" style="color:var(--oro2)">${nrep}</span><small style="color:#d8c9e3">marchas en repertorio</small></div><div><span class="num" style="color:var(--oro2)">${max}</span><small style="color:#d8c9e3">máximo en repertorio</small></div></div>
   <p class="nota" style="color:#d8c9e3;margin-top:10px">Cada marcha cuesta ${eur(pr)} y no gasta acciones. Puedes montar hasta ${P.montajes_dia || 10} al día (hoy te quedan ${por}). Puedes montar marchas cualquier día, también en Semana Santa.</p></section>
