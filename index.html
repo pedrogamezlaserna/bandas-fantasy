@@ -256,7 +256,7 @@ const nombreFinal = () => { const n = F.nombre.trim(), p = F.proc.trim(); return
 let FM = null, FMF = 'todas', FU = null;
 async function vistaCrear() {
   if (!CAT) {
-    const {data, error} = await sb.from('marchas').select('id,titulo,compositor,estilo,propia_de,dedicatoria').order('titulo');
+    const {data, error} = await sb.from('marchas').select('id,titulo,compositor,estilo,propia_de,dedicatoria,dedicada_h,dedicatoria_editada').order('titulo');
     if (error) return aviso(error.message);
     CAT = data;
   }
@@ -977,7 +977,7 @@ async function previaJornada(c, prev) {
   const {data: bb} = await sb.from('bandas').select('dinero').eq('id', B.id).single(); if (bb) B.dinero = bb.dinero;
   const hm = c.hermandades; let n = 0;
   const hs = t => t ? String(t).slice(0, 5) : '—';
-  if (!CAT) { const {data: cm} = await sb.from('marchas').select('id,titulo,compositor,estilo,propia_de,dedicatoria').order('titulo'); CAT = cm || []; }
+  if (!CAT) { const {data: cm} = await sb.from('marchas').select('id,titulo,compositor,estilo,propia_de,dedicatoria,dedicada_h,dedicatoria_editada').order('titulo'); CAT = cm || []; }
   const {data: pv} = await sb.rpc('previa_jornada', {p_h: c.hermandad_id});
   const rmin = (pv && pv.ref_min) || 0, robl = (pv && pv.ref_precio_obl) || P.refuerzo_precio, costeRef = k => Math.min(k, rmin) * robl + Math.max(0, k - rmin) * P.refuerzo_precio; n = rmin;
   const ruta = (pv && pv.ruta) || [], tipo = (pv && pv.tipo) || 'Todas', cans = pv ? pv.cansancio : null;
@@ -985,7 +985,7 @@ async function previaJornada(c, prev) {
   const fu = hm.ciudad !== 'Sevilla', vis = hm.jornada !== 'Vísperas' && !fu, cat = n_ => n_ === 'Catedral';
   const slots = [['Salida', ruta[0]], ['Punto clave', ruta[1]], ...(fu ? [['Punto clave 2', ruta[2]]] : []), ...(vis ? [['Carrera oficial', ruta[2]], ['Carrera oficial', ruta[3]]] : []), ['Recogida', ruta[4]]];
   const ideal = tipo === 'Solemne' ? 'Fúnebre' : tipo === 'Barrio' ? 'Alegre' : null;
-  const opts = `<option value="0">Al azar</option>` + rep_.map(m => `<option value="${m.id}">${h(m.titulo)} · ${m.estilo}${ideal && m.estilo === ideal ? ' ✓' : ''}</option>`).join('');
+  const opts = `<option value="0">Al azar</option>` + rep_.map(m => { const ded = m.dedicada_h === c.hermandad_id; return `<option value="${m.id}"${ded ? ' style="font-weight:700"' : ''}>${ded ? '★ ' : ''}${h(m.titulo)} · ${m.estilo}${ideal && m.estilo === ideal ? ' ✓' : ''}</option>`; }).join('');
   const CN = ['Fresca', 'Al límite', 'Cansada'], cnTxt = cans === null ? '' : `<div class="avo"><b>Estado de la banda: ${CN[cans]}</b><br><small>${['Llega fresca a esta jornada. Los refuerzos no son imprescindibles.', 'Está al límite: unos refuerzos ayudarían.', 'Llega cansada: te conviene reforzar.'][cans]}</small></div>`;
   const e = ov(`<h2>${h(hm.nombre)}</h2><p>${hm.jornada}</p>
   <div class="avo"><b class="f" style="font-size:24px">Previsión de lluvia: ${prev} %</b><br>La hermandad decide si sale según el cielo. Si llueve, llueve para toda la ciudad.<br>${hm.ciudad !== 'Sevilla' ? `<small>Desplazamiento a ${h(hm.ciudad)}: ${eur(P.desplazamiento || 400)}. Si llueve, la hermandad se recoge.</small>` : `<small>Salida oficial ${hs(hm.hora_salida)} · Recogida oficial ${hs(hm.hora_recogida)}</small>`}</div>
@@ -1864,7 +1864,7 @@ async function pMontaje() {
   const v = document.getElementById('vista');
   if (!CAT) {
     v.innerHTML = '<section><p class="nota">Cargando marchas…</p></section>';
-    const {data, error} = await sb.from('marchas').select('id,titulo,compositor,estilo,propia_de,dedicatoria').order('titulo');
+    const {data, error} = await sb.from('marchas').select('id,titulo,compositor,estilo,propia_de,dedicatoria,dedicada_h,dedicatoria_editada').order('titulo');
     if (error) return aviso(error.message);
     CAT = data;
   }
@@ -1875,7 +1875,8 @@ async function pMontaje() {
   const fila = m => {
     const tengo = mias.has(m.id), sel = MS.has(m.id);
     const btn = MT === 'montar' ? (tengo ? '<button class="mini off" disabled>Ya la tienes</button>' : `<button class="mini ${sel ? 'sel' : ''}" data-id="${m.id}">${sel ? 'Elegida' : 'Elegir'}</button>`) : `<button class="mini" data-q="${m.id}" style="background:#7a1020;color:#fff">Quitar</button>`;
-    return `<div class="fila"><div style="flex:1;min-width:0"><b style="display:block">${h(m.titulo)}</b><small style="color:var(--gris)">${m.propia_de ? 'Propia' + (m.dedicatoria ? ' · ' + h(m.dedicatoria) : '') : h(m.compositor || '')}</small></div><span class="pill ${m.estilo === 'Fúnebre' ? 'p2' : ''}">${m.estilo}</span>${btn}</div>`;
+    const ddb = m.propia_de && tengo && !m.dedicada_h && !m.dedicatoria_editada ? `<button class="mini" data-dd="${m.id}" style="margin-top:4px">Dedicar a una hermandad</button>` : '';
+    return `<div class="fila"><div style="flex:1;min-width:0"><b style="display:block">${h(m.titulo)}</b><small style="color:var(--gris)">${m.propia_de ? 'Propia' + (m.dedicatoria ? ' · ' + h(m.dedicatoria) : '') : h(m.compositor || '')}</small>${ddb ? '<br>' + ddb : ''}</div><span class="pill ${m.estilo === 'Fúnebre' ? 'p2' : ''}">${m.estilo}</span>${btn}</div>`;
   };
   v.innerHTML = `<section style="background:linear-gradient(160deg,#2a1238,#4a2466);color:#fff"><div class="res"><div><span class="num" style="color:var(--oro2)">${nrep}</span><small style="color:#d8c9e3">marchas en repertorio</small></div><div><span class="num" style="color:var(--oro2)">${max}</span><small style="color:#d8c9e3">máximo en repertorio</small></div></div>
   <p class="nota" style="color:#d8c9e3;margin-top:10px">Cada marcha cuesta ${eur(pr)} y no gasta acciones. Puedes montar hasta ${P.montajes_dia || 10} al día (hoy te quedan ${por}). Puedes montar marchas cualquier día, también en Semana Santa.</p></section>
@@ -1890,6 +1891,16 @@ async function pMontaje() {
   v.querySelectorAll('[data-id]').forEach(b => b.onclick = () => {
     const id = +b.dataset.id; if (MS.has(id)) MS.delete(id); else { if (MS.size >= por) return aviso('Hoy solo puedes montar ' + por + ' marchas más.'); MS.add(id); }
     pMontaje();
+  });
+  v.querySelectorAll('[data-dd]').forEach(b => b.onclick = async () => {
+    const m = CAT.find(x => x.id === +b.dataset.dd);
+    const {data: cs} = await sb.from('contratos').select('hermandad_id,dedicada,hermandades(nombre,pct_funebre)').eq('banda_id', B.id);
+    const corte = x => (x.hermandades.pct_funebre || 0) >= 50 ? 'Fúnebre' : 'Alegre';
+    const ok = (cs || []).filter(x => !x.dedicada || corte(x) === m.estilo);
+    if (!ok.length) return aviso('No tienes ninguna hermandad a la que puedas dedicar esta marcha (las que piden una marcha de otro corte no valen).');
+    const e = ov(`<h2>Dedicar «${h(m.titulo)}»</h2><p>Elige la hermandad a la que quieres dedicarla. <b>Solo puedes hacerlo una vez</b> y después no se puede cambiar.</p><select id="ddh">${ok.map(x => `<option value="${x.hermandad_id}">${h(String(x.hermandades.nombre).replace(/ \([^()]*\)$/, ''))}</option>`).join('')}</select><button class="b2" id="ddgo" style="margin-top:12px">Dedicar</button><button class="b3" id="ddno">Cancelar</button>`);
+    document.getElementById('ddno').onclick = () => e.remove();
+    document.getElementById('ddgo').onclick = async () => { const {error} = await sb.rpc('dedicar_marcha', {p_marcha: m.id, p_h: +document.getElementById('ddh').value}); e.remove(); if (error) return aviso(error.message); CAT = null; MISCON = null; await init(); };
   });
   v.querySelectorAll('[data-q]').forEach(b => b.onclick = () => {
     const m = CAT.find(x => x.id === +b.dataset.q), min = P.min_repertorio || 10;
