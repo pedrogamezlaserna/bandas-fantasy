@@ -871,7 +871,7 @@ async function pContratos() {
 
 const DEC = {sale: 'Ha salido y no ha llovido', sale_moja: 'Ha salido y se ha mojado', se_recoge: 'Se ha recogido antes de tiempo',
   refugia: 'Se ha refugiado en la Catedral y vuelve mañana temprano', no_sale: 'No ha salido'};
-const FASES = ['Salida', 'Recorrido', 'Carrera oficial', 'Recogida'];
+const FASES = ['Salida', 'Recorrido', 'Carrera oficial', 'Barrio vuelta', 'Recogida'];
 const filaEf = e => e > 0 ? `+${e}` : `${e}`;
 
 async function semanaDatos() {
@@ -984,15 +984,18 @@ async function previaJornada(c, prev) {
   const ruta = (pv && pv.ruta) || [], tipo = (pv && pv.tipo) || 'Todas', cans = pv ? pv.cansancio : null;
   const rep_ = (B.repertorio || []).map(r => CAT.find(m => m.id === r.marcha_id)).filter(Boolean).sort((a, b) => a.titulo.localeCompare(b.titulo, 'es'));
   const fu = hm.ciudad !== 'Sevilla', vis = hm.jornada !== 'Vísperas' && !fu, cat = n_ => n_ === 'Catedral';
-  const slots = [['Salida', ruta[0]], ['Punto clave', ruta[1]], ...(fu ? [['Punto clave 2', ruta[2]]] : []), ...(vis ? [['Carrera oficial', ruta[2]], ['Carrera oficial', ruta[3]]] : []), ['Recogida', ruta[4]]];
+  const nuevo = ruta.length === 6;
+  const slots = nuevo ? [['Salida', ruta[0]], ['Barrio ida', ruta[1]], ['Carrera Oficial 1', ruta[2]], ['Carrera Oficial 2', ruta[3]], ['Barrio vuelta', ruta[4]], ['Entrada', ruta[5]]]
+    : [['Salida', ruta[0]], ['Punto clave', ruta[1]], ...(fu ? [['Punto clave 2', ruta[2]]] : []), ...(vis ? [['Carrera oficial', ruta[2]], ['Carrera oficial', ruta[3]]] : []), ['Recogida', ruta[4]]];
+  const frase = nuevo ? `<p class="nota" style="margin:8px 0 0">${h(hm.nombre)} sale del templo y va por ${ruta.slice(1, 5).map(h).join(', ')}, hasta volver a la entrada.</p>` : '';
   const ideal = tipo === 'Solemne' ? 'Fúnebre' : tipo === 'Barrio' ? 'Alegre' : null;
   const opts = `<option value="0">Al azar</option>` + rep_.map(m => { const ded = m.dedicada_h === c.hermandad_id, ded2 = !ded && m.hermandad_ded === c.hermandad_id; return `<option value="${m.id}"${ded || ded2 ? ' style="font-weight:700"' : ''}>${ded ? '★ ' : ded2 ? '● ' : ''}${h(m.titulo)} · ${m.estilo}${ideal && m.estilo === ideal ? ' ✓' : ''}</option>`; }).join('');
   const CN = ['Fresca', 'Al límite', 'Cansada'], cnTxt = cans === null ? '' : `<div class="avo"><b>Estado de la banda: ${CN[cans]}</b><br><small>${['Llega fresca a esta jornada. Los refuerzos no son imprescindibles.', 'Está al límite: unos refuerzos ayudarían.', 'Llega cansada: te conviene reforzar.'][cans]}</small></div>`;
   const e = ov(`<h2>${h(hm.nombre)}</h2><p>${hm.jornada}</p>
   <div class="avo"><b class="f" style="font-size:24px">Previsión de lluvia: ${prev} %</b><br>La hermandad decide si sale según el cielo. Si llueve, llueve para toda la ciudad.<br>${hm.ciudad !== 'Sevilla' ? `<small>Desplazamiento a ${h(hm.ciudad)}: ${eur(P.desplazamiento || 400)}. Si llueve, la hermandad se recoge.</small>` : `<small>Salida oficial ${hs(hm.hora_salida)} · Recogida oficial ${hs(hm.hora_recogida)}</small>`}</div>
   ${cnTxt}
-  <div class="avo"><b>Marchas para los momentos clave</b><br><small>${ideal ? `Esta hermandad es ${tipo === 'Solemne' ? 'solemne: encajan mejor las marchas fúnebres' : 'de barrio: encajan mejor las alegres'} (✓). Una marcha que encaja da un pequeño extra y una que no, lo resta.` : 'Esta hermandad admite cualquier estilo. Elige las que prefieras.'}</small>
-  ${slots.map(([t, calle], k) => cat(calle) ? `<div class="slot"><span><b>${t}</b><small>Catedral</small></span><small>La banda no toca aquí</small></div>` : `<div class="slot"><span><b>${t.replace(' 2', '')}</b><small>${h(calle || '')}</small></span><select data-s="${k}">${opts}</select></div>`).join('')}</div>
+  <div class="avo"><b>Marchas para los momentos clave</b>${frase}<br><small>${ideal ? `Esta hermandad es ${tipo === 'Solemne' ? 'solemne: encajan mejor las marchas fúnebres' : 'de barrio: encajan mejor las alegres'} (✓). Una marcha que encaja da un pequeño extra y una que no, lo resta.` : 'Esta hermandad admite cualquier estilo. Elige las que prefieras.'}</small>
+  ${slots.map(([t, calle], k) => cat(calle) ? `<div class="slot"><span><b>${t}</b><small>Catedral</small></span><small>La banda no toca aquí</small></div>` : `<div class="slot"><span><b>${t === 'Punto clave 2' ? 'Punto clave' : t}</b><small>${h(calle || '')}</small></span><select data-s="${k}">${opts}</select></div>`).join('')}</div>
   <div class="avo"><b>Refuerzos de última hora</b><br>${rmin ? `<small><b>Obligatorio: ${rmin} refuerzos.</b> Esta procesión dura ${Math.round(horasDe(hm) * 10) / 10} horas en la calle y la banda necesita músicos que se vayan turnando. Los primeros ${rmin} cuestan ${robl} € cada uno (${eur(rmin * robl)} en total); los demás, ${P.refuerzo_precio} €.</small>` : `<small>${P.refuerzo_precio} € por músico. Ayudan a que suene mejor.</small>`}
   <div style="display:flex;align-items:center;justify-content:center;gap:16px;margin-top:10px"><button class="b3" id="rm" style="width:56px;text-align:center;padding:0;background:#4a2466;color:#fff;font-size:26px">−</button><b class="f" style="font-size:32px;color:#4a2466" id="rn">0</b><button class="b3" id="rp" style="width:56px;text-align:center;padding:0;background:#4a2466;color:#fff;font-size:26px">+</button></div>
   <p id="rc" style="margin-top:8px;text-align:center"></p></div>
@@ -1006,8 +1009,8 @@ async function previaJornada(c, prev) {
   e.querySelectorAll('[data-s]').forEach(a => a.addEventListener('change', norep)); norep();
   document.getElementById('go3').onclick = async () => {
     document.getElementById('go3').disabled = true;
-    const marchas = [0, 0, 0, 0, 0]; let q = 0;
-    slots.forEach(([t, calle], k) => { const sel = e.querySelector(`[data-s="${k}"]`); const pos = t === 'Salida' ? 0 : t === 'Punto clave' ? 1 : t === 'Punto clave 2' ? 2 : t === 'Recogida' ? 4 : (q++ === 0 ? 2 : 3); marchas[pos] = sel ? +sel.value : 0; });
+    const marchas = nuevo ? [0, 0, 0, 0, 0, 0] : [0, 0, 0, 0, 0]; let q = 0;
+    slots.forEach(([t, calle], k) => { const sel = e.querySelector(`[data-s="${k}"]`); const pos = nuevo ? k : t === 'Salida' ? 0 : t === 'Punto clave' ? 1 : t === 'Punto clave 2' ? 2 : t === 'Recogida' ? 4 : (q++ === 0 ? 2 : 3); marchas[pos] = sel ? +sel.value : 0; });
     const {data, error} = await sb.rpc('jugar_jornada', {p_h: c.hermandad_id, p_ref: n, p_marchas: marchas});
     if (error) { e.remove(); return aviso(error.message); }
     data.hid = c.hermandad_id; data.temp = E.temporada; data.sj = false;
@@ -1019,7 +1022,7 @@ async function previaJornada(c, prev) {
 function cronica(d, sig, S, alFinal) {
   const pag = [];
   if (d.decision === 'no_sale') pag.push('nosale');
-  else FASES.forEach(f => { if ((d.tramos || []).some(t => t.momento === f) && !(d.decision === 'refugia' && f === 'Recogida')) pag.push(f); });
+  else FASES.forEach(f => { if ((d.tramos || []).some(t => t.momento === f) && !(d.decision === 'refugia' && (f === 'Recogida' || f === 'Barrio vuelta'))) pag.push(f); });
   if (d.decision === 'refugia') pag.push('refugio', 'vuelta');
   pag.push('fin');
   let i = alFinal ? pag.length - 1 : 0;
@@ -1045,7 +1048,7 @@ function cronica(d, sig, S, alFinal) {
       ${d.decision === 'refugia' ? '<div class="avo">Por mojarse y por volver al día siguiente, el cobro y la experiencia suben.</div>' : ''}`;
     else if (pg === 'refugio') cuerpo = escenaCronica('Carrera oficial', true, 'Lluvia') + `<div class="avo"><b class="tramo">ESTA NOCHE</b>El cielo se ha cerrado y la lluvia no da tregua. La Junta de Gobierno decide que los pasos se resguarden en la Catedral y que la cofradía retome el camino de vuelta al amanecer.<br><span class="pill" style="margin-top:6px;display:inline-block;background:#f4d98c;color:#2a1238">Se refugia y vuelve al amanecer</span></div>
       <div class="avo"><b>Pasos a cubierto</b> · es un caso muy poco habitual.<br><b>Qué tiene que hacer tu banda:</b> nada esta noche. Al amanecer vuelve a sonar, y no gasta acciones: es la misma jornada.<br><small style="color:#6a5f73">Un gesto de paciencia con la hermandad suma puntos.</small></div>`;
-    else if (pg === 'vuelta') cuerpo = escenaCronica('Recogida', false, 'Despejado') + `<div class="avo"><b class="tramo">ESTA MAÑANA</b>Por ahora no llueve. ${h(d.hermandad)} reanuda su camino de vuelta con las primeras luces del día.<div class="fila2"><span>Salida a las 08:00</span><span>Desde la Catedral</span></div></div>` + (d.tramos || []).filter(t => t.momento === 'Recogida').map(t => `<div class="avo"><b class="tramo">${h(t.tramo.toUpperCase())}</b>${h(t.texto)}<br>${t.marcha ? `<small class="mch">♪ Suena «${h(t.marcha)}»${t.encaje === 'si' ? ' · encaja con la hermandad' : t.encaje === 'no' ? ' · no encaja con la hermandad' : ''}${t.dedic ? ' · dedicada a esta hermandad: +' + t.dedic + ' de satisfacción' : ''}</small><br>` : ''}<span class="pill" style="margin-top:6px;display:inline-block;background:${t.efecto > 0 ? '#e1f2e6' : t.efecto < 0 ? '#fbe9e7' : '#efe9f3'};color:${t.efecto > 0 ? '#1d6236' : t.efecto < 0 ? '#8a1c10' : '#4a2466'}">Satisfacción ${filaEf(t.efecto)}</span></div>`).join('');
+    else if (pg === 'vuelta') cuerpo = escenaCronica('Recogida', false, 'Despejado') + `<div class="avo"><b class="tramo">ESTA MAÑANA</b>Por ahora no llueve. ${h(d.hermandad)} reanuda su camino de vuelta con las primeras luces del día.<div class="fila2"><span>Salida a las 08:00</span><span>Desde la Catedral</span></div></div>` + (d.tramos || []).filter(t => t.momento === 'Barrio vuelta' || t.momento === 'Recogida').map(t => `<div class="avo"><b class="tramo">${h(t.tramo.toUpperCase())}</b>${h(t.texto)}<br>${t.marcha ? `<small class="mch">♪ Suena «${h(t.marcha)}»${t.encaje === 'si' ? ' · encaja con la hermandad' : t.encaje === 'no' ? ' · no encaja con la hermandad' : ''}${t.dedic ? ' · dedicada a esta hermandad: +' + t.dedic + ' de satisfacción' : ''}</small><br>` : ''}<span class="pill" style="margin-top:6px;display:inline-block;background:${t.efecto > 0 ? '#e1f2e6' : t.efecto < 0 ? '#fbe9e7' : '#efe9f3'};color:${t.efecto > 0 ? '#1d6236' : t.efecto < 0 ? '#8a1c10' : '#4a2466'}">Satisfacción ${filaEf(t.efecto)}</span></div>`).join('');
     else cuerpo = escenaCronica(pg, d.llueve, d.llueve ? 'Lluvia' : 'Despejado') + (d.tramos || []).filter(t => t.momento === pg).map(t => `<div class="avo"><b class="tramo">${h(t.tramo.toUpperCase())}</b>${h(t.texto)}<br>${t.marcha ? `<small class="mch">♪ Suena «${h(t.marcha)}»${t.encaje === 'si' ? ' · encaja con la hermandad' : t.encaje === 'no' ? ' · no encaja con la hermandad' : ''}${t.dedic ? ' · dedicada a esta hermandad: +' + t.dedic + ' de satisfacción' : ''}</small><br>` : ''}<span class="pill" style="margin-top:6px;display:inline-block;background:${t.efecto > 0 ? '#e1f2e6' : t.efecto < 0 ? '#fbe9e7' : '#efe9f3'};color:${t.efecto > 0 ? '#1d6236' : t.efecto < 0 ? '#8a1c10' : '#4a2466'}">Satisfacción ${filaEf(t.efecto)}</span></div>`).join('');
     const tit = pg === 'fin' ? 'Jornada completada' : pg === 'nosale' ? 'No sale' : pg === 'refugio' ? 'Refugio en la Catedral' : pg === 'vuelta' ? 'La vuelta' : pg;
     const botones = !ultimo ? `<button class="b2" id="sig">${pg === 'refugio' ? 'Entendido, hasta mañana' : pg === 'vuelta' ? 'Ver cómo ha ido la jornada' : 'Siguiente'}</button>`
@@ -1683,7 +1686,7 @@ async function pAdmin() {
     ${j.admin ? '' : '<button class="b3x rojo" data-a="borrar">Borrar usuario</button>'}
   </div></div>`).join('')}</section>
   <section><h2>Copia de seguridad</h2><p class="nota" style="margin:0 0 8px">Descarga un archivo con todos los datos del juego (bandas, contratos, marchas, resultados, usuarios…). Guárdalo en un sitio seguro, por ejemplo una vez por semana. No incluye la clave del correo.</p><button class="b3x" id="cpd">Descargar copia de seguridad</button></section>
-  <section><h2>Probar pantallas</h2><p class="nota" style="margin:0 0 8px">Crónica de ejemplo, no cambia nada en el juego.</p><button class="b3x" id="pr1">Ver crónica con refugio</button><button class="b3x" id="pr2" style="margin-top:8px">Ver resumen de contratos</button></section>
+  <section><h2>Probar pantallas</h2><p class="nota" style="margin:0 0 8px">Crónica de ejemplo, no cambia nada en el juego.</p><button class="b3x" id="pr1">Ver crónica con refugio</button><button class="b3x" id="pr2" style="margin-top:8px">Ver resumen de contratos</button><button class="b3x" id="pr3" style="margin-top:8px">Probar el recorrido nuevo (6 puntos)</button></section>
   <section><h2>Reiniciar el juego</h2><p class="nota" style="margin:0">Borra todas las bandas y sus datos, las noticias y la lluvia de las temporadas, y vuelve a poner el calendario en el día de hoy como primer día de ensayo.</p>
   <label class="opt2"><input type="checkbox" id="rc"> Borrar también todas las cuentas (menos las de administrador)</label>
   <label>Escribe REINICIAR para confirmar</label><input id="rt" autocomplete="off"><button class="b3x rojo" id="rj">Reiniciar el juego</button></section>`;
@@ -1698,6 +1701,7 @@ async function pAdmin() {
     a.download = `copia_bandas_${d.getFullYear()}-${z(d.getMonth() + 1)}-${z(d.getDate())}.json`;
     document.body.appendChild(a); a.click(); a.remove();
   };
+  document.getElementById('pr3').onclick = () => pruebaRecorrido();
   document.getElementById('pr2').onclick = () => {
     const e = ov(`<div class="avo">${htmlResumenOfertas([{tipo: 'ganada', hermandad: 'Pino Montano (Sevilla)', jornada: 'Lunes Santo', otra: 'Banda Rival'}, {tipo: 'ganada', hermandad: 'El Museo (Sevilla)', jornada: 'Martes Santo', otra: null}, {tipo: 'perdida', hermandad: 'San Pablo (Sevilla)', jornada: 'Miércoles Santo', otra: 'Cruz Roja'}, {tipo: 'descartada', hermandad: 'El Cerro (Sevilla)', jornada: 'Jueves Santo', otra: null}, {tipo: 'robada', hermandad: 'La Paz (Sevilla)', jornada: 'Viernes Santo', otra: 'Los Gitanos'}])}</div><p class="nota">Ejemplo con datos inventados.</p><button class="b2" id="okp">Cerrar</button>`);
     document.getElementById('okp').onclick = () => e.remove();
@@ -1720,6 +1724,53 @@ async function pAdmin() {
     if (!confirm('Esto borra todo lo de la partida. ¿Seguro?')) return;
     llama('admin_reiniciar_juego', {p_confirmar: document.getElementById('rt').value.trim(), p_cuentas: document.getElementById('rc').checked}, 'Juego reiniciado.');
   };
+}
+
+async function pruebaRecorrido() {
+  const [r1, r2] = await Promise.all([sb.from('recorridos').select('hermandad_id,sentido,lugar'), sb.from('hermandades').select('id,nombre,jornada,hora_salida,pct_funebre').order('id')]);
+  if (r1.error) return aviso('Falta instalar la tabla de recorridos (51a): ' + r1.error.message);
+  if (!CAT) { const {data: cm} = await sb.from('marchas').select('id,titulo,compositor,estilo,propia_de,dedicatoria,dedicada_h,dedicatoria_editada,calidad,hermandad_ded').order('titulo'); CAT = cm || []; }
+  const rec = r1.data || [], con = new Set(rec.map(x => x.hermandad_id));
+  const hs = (r2.data || []).filter(x => con.has(x.id)).sort((a, b) => MDIAS.indexOf(a.jornada) - MDIAS.indexOf(b.jornada) || String(a.hora_salida || '99').localeCompare(String(b.hora_salida || '99')));
+  if (!hs.length) return aviso('Todavía no hay recorridos cargados.');
+  const {data: ms} = await sb.from('mensajes').select('momento,texto,resultado').eq('resultado', 'Positivo');
+  const pick = a => a[Math.floor(Math.random() * a.length)];
+  const C2 = ['Sierpes', 'la Plaza de San Francisco', 'la Avenida', 'la Plaza Virgen de los Reyes'];
+  const pinta = idh => {
+    const hm = hs.find(x => x.id === idh), lu = s => rec.filter(x => x.hermandad_id === idh && x.sentido === s).map(x => x.lugar);
+    const ida = lu('ida'), vue = lu('vuelta'), c2 = pick(C2), i1 = pick(ida), v1 = pick(vue);
+    const slots = [['Salida', 'la salida del templo'], ['Barrio ida', i1], ['Carrera Oficial 1', 'la Plaza de la Campana'], ['Carrera Oficial 2', c2], ['Barrio vuelta', v1], ['Entrada', 'la entrada al templo']];
+    const prop = CAT.filter(m => m.hermandad_ded === idh || m.dedicada_h === idh).sort((a, b) => a.titulo.localeCompare(b.titulo, 'es'));
+    const lista = prop.length ? prop : CAT.filter(m => !m.propia_de);
+    const opts = '<option value="0">Al azar</option>' + lista.map(m => `<option value="${m.id}">${h(m.titulo)} · ${m.estilo}</option>`).join('');
+    const e = ov(`<h2>Prueba de recorrido</h2><p class="nota">Solo para ver cómo queda. No cambia nada en el juego.</p>
+    <div class="avo"><select id="phs" style="width:100%;margin-bottom:6px">${hs.map(x => `<option value="${x.id}" ${x.id === idh ? 'selected' : ''}>${h(x.jornada)} · ${h(x.nombre)}</option>`).join('')}</select>
+    <small>${prop.length ? 'Marchas dedicadas a esta hermandad: ' + prop.length : 'Esta hermandad no tiene marchas propias: se ofrece todo el catálogo.'}</small>
+    <p class="nota" style="margin:8px 0 0">${h(hm.nombre)} sale del templo y va por ${[i1, 'la Plaza de la Campana', c2, v1].map(h).join(', ')}, hasta volver a la entrada.</p>
+    <b style="display:block;margin-top:8px">Marchas para los momentos clave</b>
+    ${slots.map(([t, calle], k) => `<div class="slot"><span><b>${t}</b><small>${h(calle)}</small></span><select data-s="${k}">${opts}</select></div>`).join('')}</div>
+    <button class="b2" id="pgo">Ver cómo sonaría</button><button class="b3" id="pre" style="text-align:center">Otro recorrido al azar</button><button class="b3" id="pno" style="text-align:center">Cerrar</button>`);
+    const norep = () => { const sels = [...e.querySelectorAll('[data-s]')]; sels.forEach(a => [...a.options].forEach(o => { o.disabled = o.value !== '0' && sels.some(b => b !== a && b.value === o.value); })); };
+    e.querySelectorAll('[data-s]').forEach(a => a.addEventListener('change', norep)); norep();
+    document.getElementById('phs').onchange = ev => pinta(+ev.target.value);
+    document.getElementById('pre').onclick = () => pinta(idh);
+    document.getElementById('pno').onclick = () => e.remove();
+    document.getElementById('pgo').onclick = () => {
+      const usadas = new Set(), tipo = hm.pct_funebre >= 60 ? 'Solemne' : hm.pct_funebre <= 40 ? 'Barrio' : 'Todas';
+      const tramos = slots.map(([t, calle], k) => {
+        const mom = ['Salida', 'Recorrido', 'Carrera oficial', 'Carrera oficial', 'Barrio vuelta', 'Recogida'][k], sel = e.querySelector(`[data-s="${k}"]`);
+        let m = CAT.find(x => x.id === +sel.value);
+        if (!m) { const l = lista.filter(x => !usadas.has(x.id)); m = pick(l.length ? l : lista); }
+        usadas.add(m.id);
+        const aj = tipo === 'Solemne' ? (m.estilo === 'Fúnebre' ? 1 : -1) : tipo === 'Barrio' ? (m.estilo === 'Alegre' ? 1 : -1) : 0;
+        const base = (ms || []).filter(x => x.momento === (mom === 'Barrio vuelta' ? 'Recorrido' : mom) || x.momento === 'Cualquiera');
+        const tx = (base.length ? pick(base).texto : 'La banda suena con gusto.').replace('{hermandad}', hm.nombre).replace('{marcha}', m.titulo).replace('{tramo}', calle);
+        return {momento: mom, tramo: calle, texto: tx, marcha: m.titulo, efecto: 1 + (aj > 0 ? 0 : 0), encaje: aj > 0 ? 'si' : aj < 0 ? 'no' : null, resultado: 'Positivo'};
+      });
+      cronica({decision: 'sale', llueve: false, prevision: 20, hermandad: hm.nombre, jornada: hm.jornada, ingresos: 1200, coste: 0, xp: 80, prestigio: 2, satisfaccion: 70, retraso: 0, cansancio: 0, tramos}, null, null);
+    };
+  };
+  pinta(hs[0].id);
 }
 
 async function pRanking() {
