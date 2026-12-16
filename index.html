@@ -34,7 +34,7 @@ button.link{background:none;color:var(--v2);text-decoration:underline;display:bl
 .aviso.fijo{position:fixed;left:12px;right:12px;bottom:calc(84px + env(safe-area-inset-bottom));max-width:496px;margin:0 auto;z-index:5}
 .nota{color:var(--gris);font-size:13px;margin:8px 0 0}
 .tipos{display:grid;gap:8px}
-.grp{border:1px solid #e3d6ee;border-radius:12px;margin:6px 0;background:#fff}.grp>summary{cursor:pointer;padding:11px 12px;font-weight:700;color:var(--v);list-style:none;display:flex;justify-content:space-between;gap:8px}.grp>summary::-webkit-details-marker{display:none}.grp>summary::before{content:'▸';margin-right:6px}.grp[open]>summary::before{content:'▾'}.grp>summary span{flex:1;text-align:left}.grp>summary{text-align:left}.grp>summary small{color:var(--gris);font-weight:400}.grp .fila{padding-left:10px;padding-right:10px}.gdia{font-size:12px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:var(--gris);margin:12px 2px 2px}
+.grp{border:1px solid #e3d6ee;border-radius:12px;margin:6px 0;background:#fff}.grp>summary{cursor:pointer;padding:11px 12px;font-weight:700;color:var(--v);list-style:none;display:flex;justify-content:space-between;gap:8px}.grp>summary::-webkit-details-marker{display:none}.grp>summary::before{content:'▸';margin-right:6px}.grp[open]>summary::before{content:'▾'}.grp.con{border-color:#b7791f;background:#fff8e6}.grp.con>summary{color:#7a4b00}.grp.con>summary em{font-style:normal;font-size:11px;background:#e8b84a;color:#3a2600;border-radius:8px;padding:1px 7px;margin-left:6px;vertical-align:middle}.grp>summary span{flex:1;text-align:left}.grp>summary{text-align:left}.grp>summary small{color:var(--gris);font-weight:400}.grp .fila{padding-left:10px;padding-right:10px}.gdia{font-size:12px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:var(--gris);margin:12px 2px 2px}
 .seg{background:#efe6f7;color:var(--v);text-align:left;padding:0 14px}.seg.on{background:var(--v);color:#fff}
 .prev{border:2px dashed var(--oro);border-radius:14px;padding:14px;font:700 22px/1.2 "Cormorant Garamond",Georgia,serif;color:var(--v);background:#faf6ea;min-height:64px;display:flex;align-items:center}
 .prev .ph{color:#8d8296}
@@ -1871,6 +1871,8 @@ async function pMontaje() {
     CAT = data;
   }
   if (!CATH) { const {data: hh} = await sb.from('hermandades').select('id,nombre,jornada,hora_salida').order('id'); CATH = hh || []; }
+  const {data: mcs} = MV === 'her' ? await sb.from('contratos').select('hermandad_id').eq('banda_id', B.id) : {data: []};
+  const MCON = new Set((mcs || []).map(x => x.hermandad_id));
   const mias = new Set((B.repertorio || []).map(r => r.marcha_id)), nrep = mias.size, max = MAXREP(), por = Math.max(0, (P.montajes_dia || 10) - (B.montadas_hoy || 0)), pr = P.precio_montaje || 300;
   const ens = true, n = MS.size, libres = max - nrep;
   const base = CAT.filter(m => MT === 'montar' ? !m.propia_de : MT === 'pro' ? mias.has(m.id) && m.propia_de : mias.has(m.id));
@@ -1881,7 +1883,7 @@ async function pMontaje() {
     const ddb = m.propia_de && tengo && !m.dedicada_h && !m.dedicatoria_editada ? `<button class="mini" data-dd="${m.id}" style="margin-top:4px">Dedicar a una hermandad</button>` : '';
     return `<div class="fila"><div style="flex:1;min-width:0"><b style="display:block">${h(m.titulo)}</b><small style="color:var(--gris)">${m.propia_de ? 'Propia' + (m.dedicatoria ? ' · ' + h(m.dedicatoria) : '') + '<br>Compositor: ' + h(m.compositor || '—') + ' · Calidad: <b>' + (m.calidad != null ? m.calidad : '—') + '</b> sobre 100' : h(m.compositor || '') + (m.dedicatoria ? '<br>Dedicada a: <b>' + h(m.dedicatoria) + '</b>' : '')}</small>${ddb ? '<br>' + ddb : ''}</div><span class="pill ${m.estilo === 'Fúnebre' ? 'p2' : ''}">${m.estilo}</span>${btn}</div>`;
   };
-  const grp = (key, tit, items) => `<details class="grp" data-k="${h(key)}" ${MOPEN.has(key) ? 'open' : ''}><summary><span>${tit}</span><small>${items.length}</small></summary>${items.map(fila).join('')}</details>`;
+  const grp = (key, tit, items, con) => `<details class="grp${con ? ' con' : ''}" data-k="${h(key)}" ${MOPEN.has(key) ? 'open' : ''}><summary><span>${tit}${con ? '<em>Contratada</em>' : ''}</span><small>${items.length}</small></summary>${items.map(fila).join('')}</details>`;
   let cuerpo = '';
   if (MV === 'az') cuerpo = lista.map(fila).join('');
   else if (MV === 'est') cuerpo = [['Fúnebre', 'Fúnebres'], ['Alegre', 'Alegres']].map(([e, t]) => { const it = lista.filter(m => m.estilo === e); return it.length ? grp('est:' + e, t, it) : ''; }).join('');
@@ -1894,7 +1896,7 @@ async function pMontaje() {
     lista.forEach(m => { const k = m.hermandad_ded || m.dedicada_h || 0; if (!mp.has(k)) mp.set(k, []); mp.get(k).push(m); });
     const hs = CATH.filter(x => mp.has(x.id)).sort((a, b) => MDIAS.indexOf(a.jornada) - MDIAS.indexOf(b.jornada) || String(a.hora_salida || '99').localeCompare(String(b.hora_salida || '99')) || a.nombre.localeCompare(b.nombre, 'es'));
     let ult = null;
-    hs.forEach(x => { if (x.jornada !== ult) { ult = x.jornada; cuerpo += `<div class="gdia">${h(x.jornada)}</div>`; } cuerpo += grp('her:' + x.id, h(x.nombre), mp.get(x.id)); });
+    hs.forEach(x => { if (x.jornada !== ult) { ult = x.jornada; cuerpo += `<div class="gdia">${h(x.jornada)}</div>`; } cuerpo += grp('her:' + x.id, h(x.nombre), mp.get(x.id), MCON.has(x.id)); });
     if (mp.has(0)) cuerpo += `<div class="gdia">Sin hermandad</div>` + grp('her:0', 'Sin hermandad concreta', mp.get(0));
   }
   v.innerHTML = `<section style="background:linear-gradient(160deg,#2a1238,#4a2466);color:#fff"><div class="res"><div><span class="num" style="color:var(--oro2)">${nrep}</span><small style="color:#d8c9e3">marchas en repertorio</small></div><div><span class="num" style="color:var(--oro2)">${max}</span><small style="color:#d8c9e3">máximo en repertorio</small></div></div>
