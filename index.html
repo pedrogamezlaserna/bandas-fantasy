@@ -34,6 +34,7 @@ button.link{background:none;color:var(--v2);text-decoration:underline;display:bl
 .aviso.fijo{position:fixed;left:12px;right:12px;bottom:calc(84px + env(safe-area-inset-bottom));max-width:496px;margin:0 auto;z-index:5}
 .nota{color:var(--gris);font-size:13px;margin:8px 0 0}
 .tipos{display:grid;gap:8px}
+.grp{border:1px solid #e3d6ee;border-radius:12px;margin:6px 0;background:#fff}.grp>summary{cursor:pointer;padding:11px 12px;font-weight:700;color:var(--v);list-style:none;display:flex;justify-content:space-between;gap:8px}.grp>summary::-webkit-details-marker{display:none}.grp>summary::before{content:'▸';margin-right:6px}.grp[open]>summary::before{content:'▾'}.grp>summary span{flex:1;text-align:left}.grp>summary{text-align:left}.grp>summary small{color:var(--gris);font-weight:400}.grp .fila{padding-left:10px;padding-right:10px}.gdia{font-size:12px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:var(--gris);margin:12px 2px 2px}
 .seg{background:#efe6f7;color:var(--v);text-align:left;padding:0 14px}.seg.on{background:var(--v);color:#fff}
 .prev{border:2px dashed var(--oro);border-radius:14px;padding:14px;font:700 22px/1.2 "Cormorant Garamond",Georgia,serif;color:var(--v);background:#faf6ea;min-height:64px;display:flex;align-items:center}
 .prev .ph{color:#8d8296}
@@ -256,7 +257,7 @@ const nombreFinal = () => { const n = F.nombre.trim(), p = F.proc.trim(); return
 let FM = null, FMF = 'todas', FU = null;
 async function vistaCrear() {
   if (!CAT) {
-    const {data, error} = await sb.from('marchas').select('id,titulo,compositor,estilo,propia_de,dedicatoria,dedicada_h,dedicatoria_editada,calidad').order('titulo');
+    const {data, error} = await sb.from('marchas').select('id,titulo,compositor,estilo,propia_de,dedicatoria,dedicada_h,dedicatoria_editada,calidad,hermandad_ded').order('titulo');
     if (error) return aviso(error.message);
     CAT = data;
   }
@@ -977,7 +978,7 @@ async function previaJornada(c, prev) {
   const {data: bb} = await sb.from('bandas').select('dinero').eq('id', B.id).single(); if (bb) B.dinero = bb.dinero;
   const hm = c.hermandades; let n = 0;
   const hs = t => t ? String(t).slice(0, 5) : '—';
-  if (!CAT) { const {data: cm} = await sb.from('marchas').select('id,titulo,compositor,estilo,propia_de,dedicatoria,dedicada_h,dedicatoria_editada,calidad').order('titulo'); CAT = cm || []; }
+  if (!CAT) { const {data: cm} = await sb.from('marchas').select('id,titulo,compositor,estilo,propia_de,dedicatoria,dedicada_h,dedicatoria_editada,calidad,hermandad_ded').order('titulo'); CAT = cm || []; }
   const {data: pv} = await sb.rpc('previa_jornada', {p_h: c.hermandad_id});
   const rmin = (pv && pv.ref_min) || 0, robl = (pv && pv.ref_precio_obl) || P.refuerzo_precio, costeRef = k => Math.min(k, rmin) * robl + Math.max(0, k - rmin) * P.refuerzo_precio; n = rmin;
   const ruta = (pv && pv.ruta) || [], tipo = (pv && pv.tipo) || 'Todas', cans = pv ? pv.cansancio : null;
@@ -985,7 +986,7 @@ async function previaJornada(c, prev) {
   const fu = hm.ciudad !== 'Sevilla', vis = hm.jornada !== 'Vísperas' && !fu, cat = n_ => n_ === 'Catedral';
   const slots = [['Salida', ruta[0]], ['Punto clave', ruta[1]], ...(fu ? [['Punto clave 2', ruta[2]]] : []), ...(vis ? [['Carrera oficial', ruta[2]], ['Carrera oficial', ruta[3]]] : []), ['Recogida', ruta[4]]];
   const ideal = tipo === 'Solemne' ? 'Fúnebre' : tipo === 'Barrio' ? 'Alegre' : null;
-  const opts = `<option value="0">Al azar</option>` + rep_.map(m => { const ded = m.dedicada_h === c.hermandad_id; return `<option value="${m.id}"${ded ? ' style="font-weight:700"' : ''}>${ded ? '★ ' : ''}${h(m.titulo)} · ${m.estilo}${ideal && m.estilo === ideal ? ' ✓' : ''}</option>`; }).join('');
+  const opts = `<option value="0">Al azar</option>` + rep_.map(m => { const ded = m.dedicada_h === c.hermandad_id, ded2 = !ded && m.hermandad_ded === c.hermandad_id; return `<option value="${m.id}"${ded || ded2 ? ' style="font-weight:700"' : ''}>${ded ? '★ ' : ded2 ? '● ' : ''}${h(m.titulo)} · ${m.estilo}${ideal && m.estilo === ideal ? ' ✓' : ''}</option>`; }).join('');
   const CN = ['Fresca', 'Al límite', 'Cansada'], cnTxt = cans === null ? '' : `<div class="avo"><b>Estado de la banda: ${CN[cans]}</b><br><small>${['Llega fresca a esta jornada. Los refuerzos no son imprescindibles.', 'Está al límite: unos refuerzos ayudarían.', 'Llega cansada: te conviene reforzar.'][cans]}</small></div>`;
   const e = ov(`<h2>${h(hm.nombre)}</h2><p>${hm.jornada}</p>
   <div class="avo"><b class="f" style="font-size:24px">Previsión de lluvia: ${prev} %</b><br>La hermandad decide si sale según el cielo. Si llueve, llueve para toda la ciudad.<br>${hm.ciudad !== 'Sevilla' ? `<small>Desplazamiento a ${h(hm.ciudad)}: ${eur(P.desplazamiento || 400)}. Si llueve, la hermandad se recoge.</small>` : `<small>Salida oficial ${hs(hm.hora_salida)} · Recogida oficial ${hs(hm.hora_recogida)}</small>`}</div>
@@ -1859,35 +1860,56 @@ function pMiBanda() {
   { const hv = document.createElement('div'); v.appendChild(hv); sb.rpc('trofeos_banda', {p_id: B.id}).then(({data}) => { if (document.body.contains(hv)) hv.innerHTML = vitrinaHtml(data || []); }); }
 }
 
-let MBACK = 'mibanda', MS = new Set(), MF = 'todas', MT = 'montar', CAT = null;
+let MBACK = 'mibanda', MS = new Set(), MF = 'todas', MT = 'montar', CAT = null, MV = 'az', MOPEN = new Set(), CATH = null;
+const MDIAS = ['Vísperas', 'Domingo de Ramos', 'Lunes Santo', 'Martes Santo', 'Miércoles Santo', 'Jueves Santo', 'Madrugá', 'Viernes Santo', 'Sábado Santo', 'Domingo de Resurrección'];
 async function pMontaje() {
   const v = document.getElementById('vista');
   if (!CAT) {
     v.innerHTML = '<section><p class="nota">Cargando marchas…</p></section>';
-    const {data, error} = await sb.from('marchas').select('id,titulo,compositor,estilo,propia_de,dedicatoria,dedicada_h,dedicatoria_editada,calidad').order('titulo');
+    const {data, error} = await sb.from('marchas').select('id,titulo,compositor,estilo,propia_de,dedicatoria,dedicada_h,dedicatoria_editada,calidad,hermandad_ded').order('titulo');
     if (error) return aviso(error.message);
     CAT = data;
   }
+  if (!CATH) { const {data: hh} = await sb.from('hermandades').select('id,nombre,jornada,hora_salida').order('id'); CATH = hh || []; }
   const mias = new Set((B.repertorio || []).map(r => r.marcha_id)), nrep = mias.size, max = MAXREP(), por = Math.max(0, (P.montajes_dia || 10) - (B.montadas_hoy || 0)), pr = P.precio_montaje || 300;
   const ens = true, n = MS.size, libres = max - nrep;
   const base = CAT.filter(m => MT === 'montar' ? !m.propia_de : MT === 'pro' ? mias.has(m.id) && m.propia_de : mias.has(m.id));
-  const lista = base.filter(m => MF === 'todas' || (MF === 'fun' ? m.estilo === 'Fúnebre' : m.estilo === 'Alegre'));
+  const lista = base.filter(m => MV === 'est' || MF === 'todas' || (MF === 'fun' ? m.estilo === 'Fúnebre' : m.estilo === 'Alegre')).sort((a, b) => a.titulo.localeCompare(b.titulo, 'es'));
   const fila = m => {
     const tengo = mias.has(m.id), sel = MS.has(m.id);
     const btn = MT === 'montar' ? (tengo ? '<button class="mini off" disabled>Ya la tienes</button>' : `<button class="mini ${sel ? 'sel' : ''}" data-id="${m.id}">${sel ? 'Elegida' : 'Elegir'}</button>`) : `<button class="mini" data-q="${m.id}" style="background:#7a1020;color:#fff">Quitar</button>`;
     const ddb = m.propia_de && tengo && !m.dedicada_h && !m.dedicatoria_editada ? `<button class="mini" data-dd="${m.id}" style="margin-top:4px">Dedicar a una hermandad</button>` : '';
-    return `<div class="fila"><div style="flex:1;min-width:0"><b style="display:block">${h(m.titulo)}</b><small style="color:var(--gris)">${m.propia_de ? 'Propia' + (m.dedicatoria ? ' · ' + h(m.dedicatoria) : '') + '<br>Compositor: ' + h(m.compositor || '—') + ' · Calidad: <b>' + (m.calidad != null ? m.calidad : '—') + '</b> sobre 100' : h(m.compositor || '')}</small>${ddb ? '<br>' + ddb : ''}</div><span class="pill ${m.estilo === 'Fúnebre' ? 'p2' : ''}">${m.estilo}</span>${btn}</div>`;
+    return `<div class="fila"><div style="flex:1;min-width:0"><b style="display:block">${h(m.titulo)}</b><small style="color:var(--gris)">${m.propia_de ? 'Propia' + (m.dedicatoria ? ' · ' + h(m.dedicatoria) : '') + '<br>Compositor: ' + h(m.compositor || '—') + ' · Calidad: <b>' + (m.calidad != null ? m.calidad : '—') + '</b> sobre 100' : h(m.compositor || '') + (m.dedicatoria ? '<br>Dedicada a: <b>' + h(m.dedicatoria) + '</b>' : '')}</small>${ddb ? '<br>' + ddb : ''}</div><span class="pill ${m.estilo === 'Fúnebre' ? 'p2' : ''}">${m.estilo}</span>${btn}</div>`;
   };
+  const grp = (key, tit, items) => `<details class="grp" data-k="${h(key)}" ${MOPEN.has(key) ? 'open' : ''}><summary><span>${tit}</span><small>${items.length}</small></summary>${items.map(fila).join('')}</details>`;
+  let cuerpo = '';
+  if (MV === 'az') cuerpo = lista.map(fila).join('');
+  else if (MV === 'est') cuerpo = [['Fúnebre', 'Fúnebres'], ['Alegre', 'Alegres']].map(([e, t]) => { const it = lista.filter(m => m.estilo === e); return it.length ? grp('est:' + e, t, it) : ''; }).join('');
+  else if (MV === 'com') {
+    const mp = new Map();
+    lista.forEach(m => { const ns = (m.compositor || '').split(';').map(x => x.trim()).filter(Boolean); (ns.length ? ns : ['Sin compositor']).forEach(n => { if (!mp.has(n)) mp.set(n, []); mp.get(n).push(m); }); });
+    cuerpo = [...mp.keys()].sort((a, b) => (a === 'Sin compositor') - (b === 'Sin compositor') || a.localeCompare(b, 'es')).map(n => grp('com:' + n, h(n), mp.get(n))).join('');
+  } else {
+    const mp = new Map();
+    lista.forEach(m => { const k = m.hermandad_ded || m.dedicada_h || 0; if (!mp.has(k)) mp.set(k, []); mp.get(k).push(m); });
+    const hs = CATH.filter(x => mp.has(x.id)).sort((a, b) => MDIAS.indexOf(a.jornada) - MDIAS.indexOf(b.jornada) || String(a.hora_salida || '99').localeCompare(String(b.hora_salida || '99')) || a.nombre.localeCompare(b.nombre, 'es'));
+    let ult = null;
+    hs.forEach(x => { if (x.jornada !== ult) { ult = x.jornada; cuerpo += `<div class="gdia">${h(x.jornada)}</div>`; } cuerpo += grp('her:' + x.id, h(x.nombre), mp.get(x.id)); });
+    if (mp.has(0)) cuerpo += `<div class="gdia">Sin hermandad</div>` + grp('her:0', 'Sin hermandad concreta', mp.get(0));
+  }
   v.innerHTML = `<section style="background:linear-gradient(160deg,#2a1238,#4a2466);color:#fff"><div class="res"><div><span class="num" style="color:var(--oro2)">${nrep}</span><small style="color:#d8c9e3">marchas en repertorio</small></div><div><span class="num" style="color:var(--oro2)">${max}</span><small style="color:#d8c9e3">máximo en repertorio</small></div></div>
   <p class="nota" style="color:#d8c9e3;margin-top:10px">Cada marcha cuesta ${eur(pr)} y no gasta acciones. Puedes montar hasta ${P.montajes_dia || 10} al día (hoy te quedan ${por}). Puedes montar marchas cualquier día, también en Semana Santa.</p></section>
   <div class="tabs3"><button class="${MT === 'montar' ? 'on' : ''}" data-mt="montar">Montar</button><button class="${MT === 'mi' ? 'on' : ''}" data-mt="mi">Mi repertorio</button><button class="${MT === 'pro' ? 'on' : ''}" data-mt="pro">Propias</button></div>
-  <section><div class="bt" style="margin-bottom:8px">${[['todas', 'Todas'], ['fun', 'Fúnebres'], ['ale', 'Alegres']].map(([k, t]) => `<button class="seg ${MF === k ? 'on' : ''}" data-f="${k}">${t}</button>`).join('')}</div>
-  ${lista.map(fila).join('') || (MT === 'pro' ? '<p class="nota">Todavía no has compuesto ninguna marcha.</p>' : '<p class="nota">No hay marchas.</p>')}
+  <section><p class="nota" style="margin:0 0 4px">Ordenar por</p><div class="bt" style="margin-bottom:8px">${[['az', 'A-Z'], ['est', 'Estilo'], ['com', 'Compositor'], ['her', 'Hermandad']].map(([k, t]) => `<button class="seg ${MV === k ? 'on' : ''}" data-vv="${k}" style="padding:0 6px;white-space:nowrap">${t}</button>`).join('')}</div>
+  ${MV === 'est' ? '' : `<div class="bt" style="margin-bottom:8px">${[['todas', 'Todas'], ['fun', 'Fúnebres'], ['ale', 'Alegres']].map(([k, t]) => `<button class="seg ${MF === k ? 'on' : ''}" data-f="${k}">${t}</button>`).join('')}</div>`}
+  ${cuerpo || (MT === 'pro' ? '<p class="nota">Todavía no has compuesto ninguna marcha.</p>' : '<p class="nota">No hay marchas.</p>')}
   <p class="nota">${MT !== 'montar' ? 'Puedes quitar marchas mientras te queden al menos ' + (P.min_repertorio || 10) + '. ' : ''}${CAT.filter(m => !m.propia_de).length} marchas en el catálogo · te caben ${libres} más · hoy puedes montar ${por} más</p></section>
   <button class="of2" id="vb">${MBACK === 'tienda' ? 'Volver a la Tienda' : 'Volver a Mi banda'}</button>
   ${MT === 'montar' ? `<div class="barra-fija"><button class="of" id="mn" ${!n || !ens || B.dinero < n * pr || n > libres || n > por ? 'disabled' : ''}>${n ? `Montar ${n} marcha${n > 1 ? 's' : ''} (${eur(n * pr)})` : 'Elige las marchas que quieras (hoy hasta ' + por + ')'}</button></div>` : ''}`;
   v.querySelectorAll('[data-mt]').forEach(b => b.onclick = () => { MT = b.dataset.mt; pMontaje(); });
   v.querySelectorAll('[data-f]').forEach(b => b.onclick = () => { MF = b.dataset.f; pMontaje(); });
+  v.querySelectorAll('[data-vv]').forEach(b => b.onclick = () => { MV = b.dataset.vv; pMontaje(); });
+  v.querySelectorAll('details.grp').forEach(d => d.ontoggle = () => { if (d.open) MOPEN.add(d.dataset.k); else MOPEN.delete(d.dataset.k); });
   v.querySelectorAll('[data-id]').forEach(b => b.onclick = () => {
     const id = +b.dataset.id; if (MS.has(id)) MS.delete(id); else { if (MS.size >= por) return aviso('Hoy solo puedes montar ' + por + ' marchas más.'); MS.add(id); }
     pMontaje();
